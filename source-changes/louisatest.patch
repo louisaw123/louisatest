@@ -1,7 +1,7 @@
 From 671f10dfcb6d2156507fa2bca85ea375460eec50 Mon Sep 17 00:00:00 2001
 From: Louisa Wong <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:42:54 +1300
-Subject: [PATCH 1/3] louisatest: HC dispensing only, open on dispensing
+Subject: [PATCH 1/4] louisatest: HC dispensing only, open on dispensing
  records, local feedback
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -239,7 +239,7 @@ index 86712a7..48e27a2 100644
 From d1011046f061ef1eb53ab321606ce029ad25d2cc Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:53:45 +1300
-Subject: [PATCH 2/3] louisatest: start on records list, drop New seed records,
+Subject: [PATCH 2/4] louisatest: start on records list, drop New seed records,
  fix numbering, Paid by and diagnosis on edit
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -420,7 +420,7 @@ index fe8f028..c224697 100644
 From 0043c191235a9802df0b5fc05ecc25cf0e444ce1 Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 10:12:55 +1300
-Subject: [PATCH 3/3] louisatest: Lao language in the bottom bar;
+Subject: [PATCH 3/4] louisatest: Lao language in the bottom bar;
  click-anywhere comments
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1901,6 +1901,38 @@ index 66c56ba..e11d30e 100644
                  <span class={styles.rtlTag}>{t('label.rtl')}</span>
                </Show>
              </DropdownMenu.Item>
+-- 
+2.39.2 (Apple Git-143)
+
+
+From 2c8c2888c28e6d4062c145eea34559a5f2825f63 Mon Sep 17 00:00:00 2001
+From: louisaw123 <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 10:24:40 +1300
+Subject: [PATCH 4/4] louisatest: live site sends notes to the feedback sheet;
+ local copy keeps them
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ frontend/src/prototypes/feedback.ts | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/frontend/src/prototypes/feedback.ts b/frontend/src/prototypes/feedback.ts
+index 5bfd539..6f04594 100644
+--- a/frontend/src/prototypes/feedback.ts
++++ b/frontend/src/prototypes/feedback.ts
+@@ -29,7 +29,11 @@ const DELETIONS_KEY = 'prototypes.feedback.deletions';
+  * post to the sheet; the sheet holds nothing but notes, and junk rows can be
+  * deleted.
+  */
+-const SHEET_URL: string = ''; // louisatest: notes stay in this browser
++// louisatest: only the live link (GitHub Pages) sends to the louisatest
++// feedback sheet; the local copy (localhost) keeps notes on the laptop.
++const SHEET_URL: string = window.location.hostname.endsWith('github.io')
++  ? 'https://script.google.com/macros/s/AKfycbwjo17WQJ6tIprX3URgRUvrlpvTILlxdFnWNZVjCNngZZ3znDYHEhCuitbSGG6mwBJz9A/exec'
++  : '';
+ 
+ export const sendsToSheet = SHEET_URL !== '';
+ 
 -- 
 2.39.2 (Apple Git-143)
 
