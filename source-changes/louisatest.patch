@@ -1,3 +1,18 @@
+From 671f10dfcb6d2156507fa2bca85ea375460eec50 Mon Sep 17 00:00:00 2001
+From: Louisa Wong <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 07:42:54 +1300
+Subject: [PATCH 1/2] louisatest: HC dispensing only, open on dispensing
+ records, local feedback
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ frontend/prototypes.html                      |   2 +-
+ frontend/src/prototypes.tsx                   |   4 +
+ frontend/src/prototypes/feedback.ts           |   3 +-
+ .../hc-dispensing/HcDispensingPrototype.tsx   |   8 +-
+ frontend/src/prototypes/prototypes.tsx        | 137 ------------------
+ 5 files changed, 11 insertions(+), 143 deletions(-)
+
 diff --git a/frontend/prototypes.html b/frontend/prototypes.html
 index 060123c..333c927 100644
 --- a/frontend/prototypes.html
@@ -217,3 +232,187 @@ index 86712a7..48e27a2 100644
 -    component: HcConsumablesPrototype,
 -  },
  ];
+-- 
+2.39.2 (Apple Git-143)
+
+
+From d1011046f061ef1eb53ab321606ce029ad25d2cc Mon Sep 17 00:00:00 2001
+From: louisaw123 <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 07:53:45 +1300
+Subject: [PATCH 2/2] louisatest: start on records list, drop New seed records,
+ fix numbering, Paid by and diagnosis on edit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../dispensingRecords.ts                      | 19 +++++--
+ .../hc-dispensing/HcDispensingPrototype.tsx   | 52 ++++++++++++++++---
+ 2 files changed, 58 insertions(+), 13 deletions(-)
+
+diff --git a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
+index 9d40bbe..9dace6e 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
++++ b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
+@@ -231,16 +231,25 @@ const buildRecords = (): DemoPrescription[] => {
+   // Records on the same day count back from 5pm, so the number and the time
+   // agree in either sort order.
+   const perDay = new Map<string, number>();
+-  return visits.map(({ patient: p, day, key }, i) => {
++  // louisatest: no open (New) seed records, and nothing dated today, so the
++  // Simple screen's own dispenses today are the newest, numbered in order.
++  const today = new Date().toLocaleDateString('en-CA');
++  return visits
++    .filter(v => v.day < today)
++    .map(({ patient: p, day, key }, i) => {
+     const r = seed(key);
+     // Today's handful are still open; the rest are done, with the odd one
+     // cancelled.
+     const status: PrescriptionStatus =
+-      i < 3 ? 'NEW' : i < 5 ? 'PICKED' : r < 0.04 ? 'CANCELLED' : 'VERIFIED';
++      i < 2 ? 'PICKED' : r < 0.04 ? 'CANCELLED' : 'VERIFIED';
+     const earlier = perDay.get(day) ?? 0;
+     perDay.set(day, earlier + 1);
+-    const created = at(`${day}T00:00:00Z`, Math.max(17 * 60 - earlier * 7, 0));
+-    const picked = status !== 'NEW';
++    // louisatest: local time, so 5pm reads 5pm (it was UTC, a day out in Asia).
++    const created = at(
++      new Date(`${day}T00:00:00`).toISOString(),
++      Math.max(17 * 60 - earlier * 7, 0)
++    );
++    const picked = true;
+     const verified = status === 'VERIFIED' || status === 'CANCELLED';
+     return {
+       id: `rx-${key}`,
+@@ -264,7 +273,7 @@ const buildRecords = (): DemoPrescription[] => {
+       programId: r > 0.85 ? PROGRAMS[Math.floor(r * 10) % 3]!.value : null,
+       diagnosisId: r < 0.5 ? DIAGNOSES[Math.floor(r * 10) % 5]!.id : null,
+       // The newest record has nothing entered yet; every other one has lines.
+-      lines: i === 0 ? [] : linesFor(key),
++      lines: linesFor(key),
+     };
+   });
+ };
+diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+index fe8f028..c224697 100644
+--- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
++++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+@@ -409,6 +409,14 @@ const writeDirectionsOpen = (open: Record<string, boolean>) => {
+  * browser so a reload shows the store's choice; wrapped like the Directions
+  * memory above.
+  */
++/** louisatest: each record's diagnosis, kept at Dispense for its printout
++ *  (the record's visit does not carry one), and the diagnoses as picked, so
++ *  Edit, Undo and Change can put them back. Module level, like keptCounter. */
++const diagnosisOf = new Map<string, string>();
++const diagnosesPicked = new Map<
++  string,
++  { diagnoses: Diagnosis[]; other: string }
++>();
+ const SCREEN_KEY = 'oms-prototype-hc-dispensing-store-screen';
+ 
+ const readStoreScreen = (): UiMode => {
+@@ -1610,6 +1618,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       setRecords(current =>
+         current.map(record => (record.id === edited.id ? saved : record))
+       );
++      keepDiagnosis(saved.id);
+       setEditing(undefined);
+       toStandardList(saved);
+       if (lastDispensed()?.id === saved.id) setLastDispensed(saved);
+@@ -1663,7 +1672,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+     /* List view: the Dispensed dialog says it, with Print and New dispensing
+        record, so no alert as well. The visit details are read now, before
+        the counter is cleared. */
+-    if (diagnosisText()) diagnosisOf.set(made.id, diagnosisText());
++    keepDiagnosis(made.id);
+     if (layout() === 'list')
+       setDispensedShown({
+         record: made,
+@@ -1747,6 +1756,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       setCare(record.visit.care);
+       setPayment(record.visit.payment);
+     }
++    restoreDiagnosis(record.id);
+     setBasketOpen(true);
+   };
+   /** Clear, or while editing Discard changes: the record stays as it was. */
+@@ -2590,7 +2600,21 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       : '';
+   /** Each record's diagnosis, kept at Dispense for its printout: the
+    *  record's visit does not carry one. */
+-  const diagnosisOf = new Map<string, string>();
++  // louisatest: diagnosisOf and diagnosesPicked live at module level, beside
++  // keptCounter, so a trip to the records list does not lose them.
++  const keepDiagnosis = (id: string) => {
++    if (diagnosisText()) diagnosisOf.set(id, diagnosisText());
++    else diagnosisOf.delete(id);
++    diagnosesPicked.set(id, {
++      diagnoses: diagnoses(),
++      other: otherDiagnosis(),
++    });
++  };
++  const restoreDiagnosis = (id: string) => {
++    const picked = diagnosesPicked.get(id);
++    setDiagnoses(picked?.diagnoses ?? []);
++    setOtherDiagnosis(picked?.other ?? '');
++  };
+   /** What the printout says about a record — see ExportPrintDialog. */
+   const receiptOf = (record: DispenseRecord): Receipt => {
+     const payment = record.visit?.payment;
+@@ -2655,6 +2679,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       setCare(record.visit.care);
+       setPayment(record.visit.payment);
+     }
++    restoreDiagnosis(record.id);
+     setBasketOpen(true);
+   };
+   const undoLast = () => {
+@@ -4440,7 +4465,9 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                   ? 'Unnamed patient'
+                   : `${recordWho(record())}${recordCode(record())}`;
+               })()}
+-              paidBy={paidByLabel()}
++              // louisatest: the dispensed record's payer — the visit's own
++              // choice is already cleared for the next patient.
++              paidBy={PAYMENT_LABEL[payment()]}
+               collect={payment() === 'cash'}
+               diagnosis={shown().diagnosis}
+               fee={{
+@@ -6461,21 +6488,30 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+ export const HcDispensingPrototype = () => {
+   const [storeScreen, setStoreScreen] = createSignal<UiMode>(readStoreScreen());
+   /* Opens on the store's screen; the header buttons switch for the moment. */
+-  // louisatest: open on the dispensing records list; New dispensing record
+-  // goes to the Simple screen.
+-  const [uiMode, setUiMode] = createSignal<UiMode>('standard');
++  const [uiMode, setUiMode] = createSignal<UiMode>('simple');
+   const [carried, setCarried] = createSignal<CarriedVisit>({});
+   /* Standard opens on a new dispense for the visit carried over, or — from
+      Recent's "All dispensing records" — on its list. */
+-  const [startNew, setStartNew] = createSignal(false);
++  const [startNew, setStartNew] = createSignal(true);
+   /* Arrived from the Simple screen's History: the way back is the list's
+      own New dispensing record (2026-11-16), not the Simple view icon. */
+-  const [fromHistory, setFromHistory] = createSignal(true);
++  const [fromHistory, setFromHistory] = createSignal(false);
+   /* A row pressed on the Standard list, coming from History: shown on the
+      Simple screen. */
+   const [openFromList, setOpenFromList] = createSignal<DispenseRecord>();
+   /* From Today's "Dispensed to N people": the list opens on today. */
+   const [listToday, setListToday] = createSignal(false);
++  /* louisatest: open on the dispensing records list. The Simple screen mounts
++     first, for a moment, so today's dispenses are in the list; then the same
++     switch as its Dispensing records button. New dispensing record returns
++     to the Simple screen. */
++  onMount(() =>
++    queueMicrotask(() => {
++      setFromHistory(true);
++      setStartNew(false);
++      setUiMode('standard');
++    })
++  );
+   const todayRange = () => {
+     const from = new Date();
+     from.setHours(0, 0, 0, 0);
+-- 
+2.39.2 (Apple Git-143)
+
