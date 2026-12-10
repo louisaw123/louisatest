@@ -1,0 +1,1 @@
+import{$ as e,y as t}from"./solid-BHkv_d1K.js";var n=t(),r=()=>e(n);export{r as n,n as t};

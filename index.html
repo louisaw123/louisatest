@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- Entry page for the STANDALONE prototypes build (`pnpm build:prototypes`,
+     vite.prototypes.config.ts) — emitted as the site's index.html. Mirrors
+     showcase.html: no app-only pre-boot pieces, no unsupported-browser warning
+     (an internal tool; check-min-browser.mjs reads index.html only). See
+     src/prototypes/README.md § Standalone build. -->
+<html lang="en">
+  <head>
+
+
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>louisatest – Laos HC Dispensing</title>
+    <script>
+      // Apply the persisted theme before first paint so a dark-theme user
+      // never sees a flash of light (key shared with ThemeToggle).
+      try {
+        var theme = localStorage.getItem('oms-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
+    <script type="importmap">{"imports":{"solid-js":"./assets/shared-solid-QQlqocBf.js","solid-js/web":"./assets/shared-solid-web-BhT-_8qM.js","solid-js/store":"./assets/shared-solid-store-CUOueCR6.js","@openmsupply/plugin-sdk":"./assets/shared-plugin-sdk-Db_s_jq5.js"}}</script>
+    <script type="module" crossorigin src="./assets/index-bzD9Sjvi.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/uuid-CBgdkQGR.js">
+    <link rel="modulepreload" crossorigin href="./assets/solid-BHkv_d1K.js">
+    <link rel="modulepreload" crossorigin href="./assets/web-BjTeafRi.js">
+    <link rel="modulepreload" crossorigin href="./assets/icons-BySj6T5k.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-DYl5dUZ5.js">
+    <link rel="modulepreload" crossorigin href="./assets/normalizeDates-c2kL6FeE.js">
+    <link rel="modulepreload" crossorigin href="./assets/buildMatchPatternFn-Dp77wcrT.js">
+    <link rel="modulepreload" crossorigin href="./assets/intl-yRoJGbFt.js">
+    <link rel="modulepreload" crossorigin href="./assets/dialogConfirm-Co55frVm.js">
+    <link rel="modulepreload" crossorigin href="./assets/surfaceActive-E3CkexhW.js">
+    <link rel="modulepreload" crossorigin href="./assets/inTableCell-Dsd9wqjq.js">
+    <link rel="modulepreload" crossorigin href="./assets/Dialog-DX34E4f4.js">
+    <link rel="modulepreload" crossorigin href="./assets/Popover-BGe-3YYN.js">
+    <link rel="modulepreload" crossorigin href="./assets/Button-DBnLurZd.js">
+    <link rel="modulepreload" crossorigin href="./assets/tableConfig-Da15m_ML.js">
+    <link rel="modulepreload" crossorigin href="./assets/storeRelativePath-CINxl3K5.js">
+    <link rel="modulepreload" crossorigin href="./assets/store-ChlGIn2I.js">
+    <link rel="modulepreload" crossorigin href="./assets/Spinner-DXFHYldS.js">
+    <link rel="modulepreload" crossorigin href="./assets/DataTable-RN_9PCdf.js">
+    <link rel="modulepreload" crossorigin href="./assets/NumberField-Dw6341OZ.js">
+    <link rel="modulepreload" crossorigin href="./assets/DateTimeField-eqPsErVT.js">
+    <link rel="modulepreload" crossorigin href="./assets/DateRangeField-D9unHlAo.js">
+    <link rel="modulepreload" crossorigin href="./assets/FilterBar-Bm8D2xie.js">
+    <link rel="modulepreload" crossorigin href="./assets/graphql-BHX2ypTe.js">
+    <link rel="modulepreload" crossorigin href="./assets/MultiSelect-oIVuRgpO.js">
+    <link rel="modulepreload" crossorigin href="./assets/DetailCard-oG_7zuHY.js">
+    <link rel="modulepreload" crossorigin href="./assets/StandardButtons-DFjZNyVb.js">
+    <link rel="modulepreload" crossorigin href="./assets/FieldAction.module-By684oNB.js">
+    <link rel="modulepreload" crossorigin href="./assets/ConfirmDialog-6eCGMSGE.js">
+    <link rel="modulepreload" crossorigin href="./assets/openDocument-CWtfpUjv.js">
+    <link rel="stylesheet" crossorigin href="./assets/Dialog-DUroitpk.css">
+    <link rel="stylesheet" crossorigin href="./assets/Popover-BoBqNRwW.css">
+    <link rel="stylesheet" crossorigin href="./assets/Button-CnB5bpgX.css">
+    <link rel="stylesheet" crossorigin href="./assets/tableConfig-D2VfOp_V.css">
+    <link rel="stylesheet" crossorigin href="./assets/Spinner-Dn3vpHNx.css">
+    <link rel="stylesheet" crossorigin href="./assets/DataTable-Qi78ib1T.css">
+    <link rel="stylesheet" crossorigin href="./assets/NumberField-BKjxgldy.css">
+    <link rel="stylesheet" crossorigin href="./assets/FilterBar-C7F6Otjf.css">
+    <link rel="stylesheet" crossorigin href="./assets/MultiSelect-DHC23JKY.css">
+    <link rel="stylesheet" crossorigin href="./assets/DetailCard-BNa1qQ21.css">
+    <link rel="stylesheet" crossorigin href="./assets/FieldAction-BJMFsoGs.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-Dlj6wbXv.css">
+    <link rel="stylesheet" crossorigin="" href="./assets/shared-plugin-sdk-qME86kET.css">
+    <link rel="stylesheet" crossorigin="" href="./assets/prescriptions-BgdLBal1.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+var e=`./`.replace(/\/$/,``),t=(t,n)=>{let r=t.startsWith(e)?t.slice(e.length):t,i=`/${n}`;return(r.startsWith(i)?r.slice(i.length):r).replace(/^\/+|\/+$/g,``)},n=(e,t)=>{let n=t.replace(/^\/+/,``),r=`/${e}`;return n===``||n.startsWith(`?`)?`${r}${n}`:`${r}/${n}`},r=t=>`${e}${t}`;export{n,t as r,r as t};

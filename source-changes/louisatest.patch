@@ -1,0 +1,219 @@
+diff --git a/frontend/prototypes.html b/frontend/prototypes.html
+index 060123c..333c927 100644
+--- a/frontend/prototypes.html
++++ b/frontend/prototypes.html
+@@ -9,7 +9,7 @@
+     <meta charset="UTF-8" />
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <title>Open mSupply Design Prototypes</title>
++    <title>louisatest – Laos HC Dispensing</title>
+     <script>
+       // Apply the persisted theme before first paint so a dark-theme user
+       // never sees a flash of light (key shared with ThemeToggle).
+diff --git a/frontend/src/prototypes.tsx b/frontend/src/prototypes.tsx
+index 1a0158a..3adb92b 100644
+--- a/frontend/src/prototypes.tsx
++++ b/frontend/src/prototypes.tsx
+@@ -20,6 +20,10 @@ const root = document.getElementById('root')!;
+  */
+ // The whole site is prototypes, so links drop the #/prototypes/ prefix.
+ shortenLinks();
++// louisatest: only the HC dispensing prototype, so land straight on it.
++if (!/^#\/[\w-]+/.test(window.location.hash)) {
++  history.replaceState(null, '', '#/hc-dispensing');
++}
+ 
+ void initialiseLocale(detectLocale()).then(() => {
+   render(() => <PrototypesApp />, root);
+diff --git a/frontend/src/prototypes/feedback.ts b/frontend/src/prototypes/feedback.ts
+index d606772..5bfd539 100644
+--- a/frontend/src/prototypes/feedback.ts
++++ b/frontend/src/prototypes/feedback.ts
+@@ -29,8 +29,7 @@ const DELETIONS_KEY = 'prototypes.feedback.deletions';
+  * post to the sheet; the sheet holds nothing but notes, and junk rows can be
+  * deleted.
+  */
+-const SHEET_URL: string =
+-  'https://script.google.com/macros/s/AKfycbxTYO2QWf6X8xLHJPz10-CAPccAk7Bzl6u4UOUogfS0v_iCFqIQQxC5Y4lvwpcMHQQ0Mw/exec';
++const SHEET_URL: string = ''; // louisatest: notes stay in this browser
+ 
+ export const sendsToSheet = SHEET_URL !== '';
+ 
+diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+index b03d63c..fe8f028 100644
+--- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
++++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+@@ -6461,14 +6461,16 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+ export const HcDispensingPrototype = () => {
+   const [storeScreen, setStoreScreen] = createSignal<UiMode>(readStoreScreen());
+   /* Opens on the store's screen; the header buttons switch for the moment. */
+-  const [uiMode, setUiMode] = createSignal<UiMode>(storeScreen());
++  // louisatest: open on the dispensing records list; New dispensing record
++  // goes to the Simple screen.
++  const [uiMode, setUiMode] = createSignal<UiMode>('standard');
+   const [carried, setCarried] = createSignal<CarriedVisit>({});
+   /* Standard opens on a new dispense for the visit carried over, or — from
+      Recent's "All dispensing records" — on its list. */
+-  const [startNew, setStartNew] = createSignal(true);
++  const [startNew, setStartNew] = createSignal(false);
+   /* Arrived from the Simple screen's History: the way back is the list's
+      own New dispensing record (2026-11-16), not the Simple view icon. */
+-  const [fromHistory, setFromHistory] = createSignal(false);
++  const [fromHistory, setFromHistory] = createSignal(true);
+   /* A row pressed on the Standard list, coming from History: shown on the
+      Simple screen. */
+   const [openFromList, setOpenFromList] = createSignal<DispenseRecord>();
+diff --git a/frontend/src/prototypes/prototypes.tsx b/frontend/src/prototypes/prototypes.tsx
+index 86712a7..48e27a2 100644
+--- a/frontend/src/prototypes/prototypes.tsx
++++ b/frontend/src/prototypes/prototypes.tsx
+@@ -1,20 +1,6 @@
+ import type { Component } from 'solid-js';
+ import type { DEMO_IDENTITY } from './demoShell';
+-import { CatalogueItemsPrototype } from './catalogue-items/CatalogueItemsPrototype';
+-import { DispensaryPatientSearchPrototype } from './dispensary-patient-search/DispensaryPatientSearchPrototype';
+-import { PurchaseOrdersPrototype } from './purchase-orders/PurchaseOrdersPrototype';
+-import { InternalOrdersPrototype } from './internal-orders/InternalOrdersPrototype';
+-import { ProgramEnrolmentPrototype } from './program-enrolment/ProgramEnrolmentPrototype';
+-import { EncountersPrototype } from './encounters/EncountersPrototype';
+-import { VaccineCardPrototype } from './vaccine-card/VaccineCardPrototype';
+-import { ImmunisationsPrototype } from './immunisations/ImmunisationsPrototype';
+-import { ContactTracingPrototype } from './contact-tracing/ContactTracingPrototype';
+-import { DailyTallyPrototype } from './daily-tally/DailyTallyPrototype';
+-import { SettingsPrototype } from './settings/SettingsPrototype';
+-import { ReportsPagePrototype } from './reports-page/ReportsPagePrototype';
+ import { HcDispensingPrototype } from './hc-dispensing/HcDispensingPrototype';
+-import { HcConsumablesPrototype } from './hc-consumables/HcConsumablesPrototype';
+-import { TendersPrototype } from './tenders/TendersPrototype';
+ 
+ /*
+  * The prototype registry.
+@@ -113,127 +99,4 @@ export const prototypes: PrototypeDef[] = [
+       'Dispensing at a health-centre counter from a grid of the medicines that go out all day, to a named or a generic patient — and the same grid used to pack, dispense from and check back in an outreach bag.',
+     component: HcDispensingPrototype,
+   },
+-  {
+-    id: 'catalogue-items',
+-    navLeaf: 'catalogue/items',
+-    title: 'Catalogue items admin',
+-    status: 'in-review',
+-    summary:
+-      'Proposing one catalogue item, or several hundred from a spreadsheet, and approving the change before it reaches any store.',
+-    component: CatalogueItemsPrototype,
+-  },
+-  {
+-    id: 'dispensary-patient-search',
+-    navLeaf: 'dispensary/dispensing',
+-    title: 'Dispensary: choosing a patient',
+-    status: 'draft',
+-    summary:
+-      'Choosing a patient for a new dispensing record in a dialog over the dispensing list — with the same picker also running as a page, behind a switch, so the two frames can be compared rather than argued about. Searches a population of thousands rather than a test dataset of dozens, searches a date of birth at whatever precision the dispenser actually has, and creates a patient in one step from the search that has already run.',
+-    component: DispensaryPatientSearchPrototype,
+-  },
+-  {
+-    id: 'purchase-orders',
+-    navLeaf: 'replenishment/purchase-order',
+-    title: 'Purchase orders',
+-    status: 'in-review',
+-    summary:
+-      'Raising a purchase order on an external supplier, moving it through approval and out to the supplier, then tracking what actually arrives against it.',
+-    component: PurchaseOrdersPrototype,
+-  },
+-  {
+-    id: 'tenders',
+-    navLeaf: 'replenishment/procurement',
+-    title: 'Procurement',
+-    status: 'draft',
+-    summary:
+-      'The first tenders release, end to end: plan a tender, list its items, invite suppliers through Health Supply Hub or by email, confirm it, collect the quotes, then set exchange rates and evaluate every line price-blind, ending at the evaluation report.',
+-    component: TendersPrototype,
+-  },
+-  {
+-    id: 'internal-orders',
+-    navLeaf: 'replenishment/internal-order',
+-    title: 'Internal orders (simplified)',
+-    status: 'draft',
+-    summary:
+-      'A health centre ordering from its district: one create form for general and program orders, a master list that starts the order with suggested quantities already requested, and a line editor that says how many months of stock the order leaves you with.',
+-    component: InternalOrdersPrototype,
+-  },
+-  {
+-    id: 'program-enrolment',
+-    navLeaf: 'dispensary/patients',
+-    title: 'Program enrolment',
+-    status: 'draft',
+-    summary:
+-      'Enrolling a patient in a program — the step that makes encounters and the vaccination card usable at all — and closing an enrolment without losing its history.',
+-    component: ProgramEnrolmentPrototype,
+-  },
+-  {
+-    id: 'encounters',
+-    navLeaf: 'dispensary/encounter',
+-    title: 'Encounters',
+-    status: 'draft',
+-    summary:
+-      "A clinic day's scheduled visits, the ones that were missed, and what one encounter looks like when you open it.",
+-    component: EncountersPrototype,
+-  },
+-  {
+-    id: 'vaccine-card',
+-    title: 'Vaccination card',
+-    status: 'draft',
+-    summary:
+-      "One child's whole immunisation schedule — what has been given, what is due, what is overdue — and recording a dose against it.",
+-    component: VaccineCardPrototype,
+-  },
+-  {
+-    id: 'immunisations',
+-    navLeaf: 'programs/immunisations',
+-    title: 'Immunisations',
+-    status: 'draft',
+-    summary:
+-      'The immunisation programs, one program\u2019s vaccine courses, and the editor that configures a course \u2014 the three screens the app already ships, redrawn.',
+-    component: ImmunisationsPrototype,
+-  },
+-  {
+-    id: 'contact-tracing',
+-    title: 'Contact tracing',
+-    status: 'draft',
+-    summary:
+-      'The contacts one index case has named, how long is left to reach each of them, and recording what happened when you did.',
+-    component: ContactTracingPrototype,
+-  },
+-  {
+-    id: 'daily-tally',
+-    title: 'Daily tally: recording a session',
+-    status: 'draft',
+-    summary:
+-      'The Afghanistan EPI plugin’s end-of-session tally, redrawn for this front end: who was seen and what they were given, entered one client at a time while the session runs, then corrected in place.',
+-    component: DailyTallyPrototype,
+-  },
+-  {
+-    id: 'settings',
+-    navLeaf: 'settings',
+-    ownsShell: true,
+-    title: 'Settings',
+-    status: 'draft',
+-    summary:
+-      'Every setting in one place, indexed by who it affects (You and your device, This server, Store, All stores), kept apart from centrally managed data (assets, users, groups, reports, immunisations and the old Manage registers, each its own menu item). Catalogue (Items, Master lists) is back in the app menu, and Programs is gone from it. Groups set permissions per store, Users and Groups are separate pages, Reports is one page, import and export sit on each list. Customers & suppliers is one page for adding and editing customers, suppliers, manufacturers and donors. A switch in the header, Today\u2019s settings only, cuts it down to what open mSupply has today, as the base for an MVP.',
+-    component: SettingsPrototype,
+-  },
+-  {
+-    id: 'reports-page',
+-    navLeaf: 'reports',
+-    title: 'Reports page: Show all',
+-    status: 'draft',
+-    summary:
+-      'The Reports page opens on the reports an admin chose to display, with Show all reports for the rest. The list is set in Configure › Centrally managed data › Reports.',
+-    component: ReportsPagePrototype,
+-  },
+-  {
+-    id: 'hc-consumables',
+-    title: 'Consumables taken from the store',
+-    status: 'draft',
+-    summary:
+-      'A pad by the store cupboard for the things nobody records — gloves, syringes, gauze — where one press writes the take, and a count that takes seconds keeps the figure honest.',
+-    component: HcConsumablesPrototype,
+-  },
+ ];
