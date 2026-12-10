@@ -1,7 +1,7 @@
 From 671f10dfcb6d2156507fa2bca85ea375460eec50 Mon Sep 17 00:00:00 2001
 From: Louisa Wong <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:42:54 +1300
-Subject: [PATCH 1/2] louisatest: HC dispensing only, open on dispensing
+Subject: [PATCH 1/3] louisatest: HC dispensing only, open on dispensing
  records, local feedback
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -239,7 +239,7 @@ index 86712a7..48e27a2 100644
 From d1011046f061ef1eb53ab321606ce029ad25d2cc Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:53:45 +1300
-Subject: [PATCH 2/2] louisatest: start on records list, drop New seed records,
+Subject: [PATCH 2/3] louisatest: start on records list, drop New seed records,
  fix numbering, Paid by and diagnosis on edit
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -413,6 +413,1494 @@ index fe8f028..c224697 100644
    const todayRange = () => {
      const from = new Date();
      from.setHours(0, 0, 0, 0);
+-- 
+2.39.2 (Apple Git-143)
+
+
+From 0043c191235a9802df0b5fc05ecc25cf0e444ce1 Mon Sep 17 00:00:00 2001
+From: louisaw123 <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 10:12:55 +1300
+Subject: [PATCH 3/3] louisatest: Lao language in the bottom bar;
+ click-anywhere comments
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ frontend/src/prototypes/PrototypesApp.tsx     |  16 +-
+ .../hc-dispensing/ExportPrintDialog.tsx       |   7 +-
+ .../hc-dispensing/HcDispensingPrototype.tsx   |   2 +-
+ frontend/src/prototypes/lao/laoDictionary.ts  | 894 ++++++++++++++++++
+ frontend/src/prototypes/lao/laoTranslate.ts   | 177 ++++
+ frontend/src/prototypes/pins.module.css       |   6 +
+ frontend/src/prototypes/pins.tsx              |  73 +-
+ frontend/src/prototypes/who.tsx               |   4 +
+ frontend/src/ui/layout/AppShell/AppShell.tsx  |  21 +
+ .../ui/layout/AppShell/LanguageSelector.tsx   |  21 +-
+ 10 files changed, 1195 insertions(+), 26 deletions(-)
+ create mode 100644 frontend/src/prototypes/lao/laoDictionary.ts
+ create mode 100644 frontend/src/prototypes/lao/laoTranslate.ts
+
+diff --git a/frontend/src/prototypes/PrototypesApp.tsx b/frontend/src/prototypes/PrototypesApp.tsx
+index f2d12ea..bcd3d8e 100644
+--- a/frontend/src/prototypes/PrototypesApp.tsx
++++ b/frontend/src/prototypes/PrototypesApp.tsx
+@@ -9,7 +9,8 @@ import { ThemeToggle } from '../ui/elements/buttons/ThemeToggle';
+ import { ChevronsDownIcon, ChevronsUpIcon } from '../ui/icons';
+ import { Select } from '../ui/elements/selectors/Select';
+ import { StatusChip } from '../ui/elements/feedback/StatusChip';
+-import { isRtl, locale, t } from '../intl';
++import { changeLanguage, isRtl, locale, t } from '../intl';
++import { setLao } from './lao/laoTranslate';
+ import { Alert } from '../ui/elements/feedback/Alert';
+ import { createFlash } from '../ui/utils/createFlash';
+ import { prototypes, STATUS_COLOUR, STATUS_LABEL } from './prototypes';
+@@ -63,7 +64,15 @@ const open = (id: string) => {
+   window.location.hash = hashFor(id);
+ };
+ 
++/** louisatest: the languages the bottom bar offers. */
++const LANGUAGES = [
++  { value: 'en', label: 'English' },
++  { value: 'lo', label: 'ລາວ' },
++];
++
+ export function PrototypesApp() {
++  // louisatest: the prototype's own text follows the language too.
++  createEffect(() => setLao(locale() === 'lo'));
+   const [activeId, setActiveId] = createSignal(viewFromHash());
+ 
+   const onHashChange = () => setActiveId(viewFromHash());
+@@ -236,6 +245,11 @@ export function PrototypesApp() {
+               onSyncNow={sync.run}
+               onSyncDetails={() => {}}
+               onLogout={() => {}}
++              languageSelector={{
++                language: locale() === 'lo' ? 'lo' : 'en',
++                options: LANGUAGES,
++                onSelect: value => void changeLanguage(value),
++              }}
+               {...DEMO_IDENTITY}
+               {...active()?.identity}
+             >
+diff --git a/frontend/src/prototypes/hc-dispensing/ExportPrintDialog.tsx b/frontend/src/prototypes/hc-dispensing/ExportPrintDialog.tsx
+index f2eb73c..03f811b 100644
+--- a/frontend/src/prototypes/hc-dispensing/ExportPrintDialog.tsx
++++ b/frontend/src/prototypes/hc-dispensing/ExportPrintDialog.tsx
+@@ -1,5 +1,6 @@
+ import { createSignal, type Component } from 'solid-js';
+-import { t } from '../../intl';
++import { locale, t } from '../../intl';
++import { toLao } from '../lao/laoTranslate';
+ import { Dialog } from '../../ui/elements/feedback/Dialog';
+ import { Button } from '../../ui/elements/buttons/Button';
+ import { Combobox } from '../../ui/elements/selectors/Combobox';
+@@ -305,7 +306,9 @@ th.num{text-align:right}
+         hideLabel
+         focusTarget={picker}
+         items={FORMS}
+-        itemToString={form => form.name}
++        // louisatest: the picker's text box is typed text, which the Lao
++        // layer leaves alone, so the form's name is translated here.
++        itemToString={form => (locale() === 'lo' ? toLao(form.name) ?? form.name : form.name)}
+         itemToValue={form => form.id}
+         value={selected()?.id}
+         onChange={form => setSelected(form)}
+diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+index c224697..a972a04 100644
+--- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
++++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+@@ -516,7 +516,7 @@ const fromStandard = (rx: DemoPrescription): DispenseRecord => {
+   const today = new Date().toDateString() === when.toDateString();
+   const at = today
+     ? time
+-    : `${when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
++    : `${when.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${time}`;
+   return {
+     id: `std-${rx.id}`,
+     at,
+diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
+new file mode 100644
+index 0000000..76de99c
+--- /dev/null
++++ b/frontend/src/prototypes/lao/laoDictionary.ts
+@@ -0,0 +1,894 @@
++/*
++ * louisatest: Lao for the HC dispensing prototype's own text.
++ *
++ * The prototype writes its English straight into the markup rather than
++ * through t() keys, so this dictionary is matched against the screen by
++ * laoTranslate.ts. Text that comes through t() is translated by the app's
++ * own Lao catalog (src/intl/locales/lo), and the terms here follow that
++ * catalog and src/intl/translation-guides/lo.md: formal ທ່ານ, modern
++ * spelling (ຫຼ ໜ ໝ ຳ), bare-verb buttons, ຄົນເຈັບ for patient, ຫ້ອງຢາ for
++ * dispensary, ຈ່າຍຢາ for dispense, ວິທີໃຊ້ for directions.
++ *
++ * Kept in Latin script on purpose: medicine names and strengths (as on Lao
++ * drug labels and in the catalogue), patient and staff names, ID codes.
++ *
++ * Drafted by Claude for the Dec 2026 Laos visit: a native speaker should
++ * review it before anything here goes into the real catalog.
++ */
++
++/** Whole strings, as the screen shows them (spaces collapsed, trimmed). */
++export const EXACT: Record<string, string> = {
++  // ─── Prototype bar, notes and pins ────────────────────────────────────
++  'Delete this note?': 'ລຶບບັນທຶກຫຍໍ້ນີ້ບໍ?',
++  'It is also removed from the feedback sheet, and its screenshot moves to the Google Drive bin.':
++    'ມັນຈະຖືກເອົາອອກຈາກແຜ່ນຄຳຕິຊົມນຳ, ແລະ ຮູບໜ້າຈໍຂອງມັນຈະຍ້າຍໄປຖັງຂີ້ເຫຍື້ອຂອງ Google Drive.',
++  'It is removed from this browser.': 'ມັນຈະຖືກເອົາອອກຈາກບຣາວເຊີນີ້.',
++  Delete: 'ລຶບ',
++  'Prototypes index': 'ລາຍການຕົ້ນແບບ',
++  Feedback: 'ຄຳຕິຊົມ',
++  Close: 'ປິດ',
++  'Save note': 'ບັນທຶກບັນທຶກຫຍໍ້',
++  'On:': 'ຢູ່:',
++  'From:': 'ຈາກ:',
++  Change: 'ປ່ຽນ',
++  'Your note': 'ບັນທຶກຫຍໍ້ຂອງທ່ານ',
++  'Saved notes (': 'ບັນທຶກຫຍໍ້ທີ່ບັນທຶກໄວ້ (',
++  Copied: 'ສຳເນົາແລ້ວ',
++  Copy: 'ສຳເນົາ',
++  Download: 'ດາວໂຫຼດ',
++  Clear: 'ລ້າງ',
++  '· not sent yet': '· ຍັງບໍ່ໄດ້ສົ່ງ',
++  'Delete note': 'ລຶບບັນທຶກຫຍໍ້',
++  'Clear all notes?': 'ລ້າງບັນທຶກຫຍໍ້ທັງໝົດບໍ?',
++  'This removes the notes and your name from this browser, ready for the next tester. Notes already sent stay in the sheet.':
++    'ອັນນີ້ຈະເອົາບັນທຶກຫຍໍ້ ແລະ ຊື່ຂອງທ່ານອອກຈາກບຣາວເຊີນີ້ ເພື່ອກຽມໃຫ້ຜູ້ທົດສອບຄົນຕໍ່ໄປ. ບັນທຶກຫຍໍ້ທີ່ສົ່ງແລ້ວຍັງຢູ່ໃນແຜ່ນງານ.',
++  'This removes every note and your name from this browser, ready for the next tester. Download or copy the notes first if you still need them.':
++    'ອັນນີ້ຈະເອົາບັນທຶກຫຍໍ້ທຸກອັນ ແລະ ຊື່ຂອງທ່ານອອກຈາກບຣາວເຊີນີ້ ເພື່ອກຽມໃຫ້ຜູ້ທົດສອບຄົນຕໍ່ໄປ. ຖ້າທ່ານຍັງຕ້ອງການບັນທຶກຫຍໍ້ ໃຫ້ດາວໂຫຼດ ຫຼື ສຳເນົາກ່ອນ.',
++  'Screenshot of the pinned area': 'ຮູບໜ້າຈໍຂອງບ່ອນທີ່ປັກໝຸດໄວ້',
++  'Show the prototype bar': 'ສະແດງແຖບຕົ້ນແບບ',
++  Prototypes: 'ຕົ້ນແບບ',
++  Prototype: 'ຕົ້ນແບບ',
++  'Choose a prototype': 'ເລືອກຕົ້ນແບບ',
++  'Hide the prototype bar': 'ເຊື່ອງແຖບຕົ້ນແບບ',
++  'Laos HC Dispensing': 'ການຈ່າຍຢາ ສຸກສາລາ ລາວ',
++  Draft: 'ສະບັບຮ່າງ',
++  'Store manager': 'ຜູ້ຈັດການສາງ',
++  'Synchronising…': 'ກຳລັງຊິງຄ໌…',
++  'Synced 3 minutes ago': 'ຊິງຄ໌ແລ້ວ 3 ນາທີກ່ອນ',
++  'Click anything to pin a note to it (C, or Alt+Shift+C in a text field)':
++    'ກົດໃສ່ອັນໃດກໍໄດ້ ເພື່ອປັກໝຸດບັນທຶກຫຍໍ້ໃສ່ (C, ຫຼື Alt+Shift+C ໃນຊ່ອງຂໍ້ຄວາມ)',
++  Comment: 'ຄຳເຫັນ',
++  'Show or hide pins (Alt+Shift+P)': 'ສະແດງ ຫຼື ເຊື່ອງໝຸດ (Alt+Shift+P)',
++  Pins: 'ໝຸດ',
++  'Comment mode: click anything to pin a note to it.':
++    'ໂໝດຄຳເຫັນ: ກົດໃສ່ອັນໃດກໍໄດ້ ເພື່ອປັກໝຸດບັນທຶກຫຍໍ້ໃສ່.',
++  'Comment mode: click anywhere and type. Enter saves; clicking somewhere else saves too.':
++    'ໂໝດຄຳເຫັນ: ກົດບ່ອນໃດກໍໄດ້ ແລ້ວພິມ. ກົດ Enter ເພື່ອບັນທຶກ; ກົດບ່ອນອື່ນກໍບັນທຶກໃຫ້ຄືກັນ.',
++  'Done (Esc)': 'ສຳເລັດ (Esc)',
++  'Pinned note': 'ບັນທຶກຫຍໍ້ທີ່ປັກໝຸດໄວ້',
++  On: 'ເປີດ',
++  'empty area': 'ບ່ອນຫວ່າງ',
++  'Add a note': 'ເພີ່ມບັນທຶກຫຍໍ້',
++  'Dark theme': 'ຮູບແບບມືດ',
++  'Light theme': 'ຮູບແບບແຈ້ງ',
++
++  // ─── Shell, store, user ───────────────────────────────────────────────
++  'Nongbone Health Centre': 'ສຸກສາລາ ໜອງບອນ',
++  'Kanyama Health Centre': 'ສຸກສາລາ Kanyama',
++  'Kandahar Health Centre': 'ສຸກສາລາ Kandahar',
++  'Ban Nongbone': 'ບ້ານໜອງບອນ',
++  'Ban Phonxay': 'ບ້ານໂພນໄຊ',
++  'Ban Sisavath': 'ບ້ານສີສະຫວາດ',
++  'Ban Donkoy': 'ບ້ານດອນກອຍ',
++  'Ban Thongkang': 'ບ້ານທົ່ງກາງ',
++  'Ban Saphanthong': 'ບ້ານສະພານທອງ',
++  Dispensary: 'ຫ້ອງຢາ',
++  Procurement: 'ການຈັດຊື້',
++
++  // ─── Patient search and patient forms ─────────────────────────────────
++  'Change patient': 'ປ່ຽນຄົນເຈັບ',
++  'Search or select patient': 'ຄົ້ນຫາ ຫຼື ເລືອກຄົນເຈັບ',
++  'Changing from': 'ປ່ຽນຈາກ',
++  Details: 'ລາຍລະອຽດ',
++  'Use this patient': 'ໃຊ້ຄົນເຈັບນີ້',
++  'National ID': 'ເລກບັດປະຈຳຕົວ',
++  'Last dispensed': 'ຈ່າຍຢາຄັ້ງຫຼ້າສຸດ',
++  Identifiers: 'ເລກລະບຸຕົວຕົນ',
++  'A patient here has this name, with a different birth year:':
++    'ມີຄົນເຈັບຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
++  'This may be a patient who is already here:':
++    'ນີ້ອາດແມ່ນຄົນເຈັບທີ່ມີຢູ່ນີ້ແລ້ວ:',
++  'Review matches': 'ກວດເບິ່ງລາຍການທີ່ກົງກັນ',
++  'Checking other health facilities…': 'ກຳລັງກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນ…',
++  "Couldn't check other health facilities. This person may already be registered elsewhere.":
++    'ບໍ່ສາມາດກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້. ຄົນນີ້ອາດລົງທະບຽນຢູ່ບ່ອນອື່ນແລ້ວ.',
++  Retry: 'ລອງໃໝ່',
++  'This may be a patient registered at another health facility:':
++    'ນີ້ອາດແມ່ນຄົນເຈັບທີ່ລົງທະບຽນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
++  'Using one links them to this store.':
++    'ການໃຊ້ຄົນໃດຄົນໜຶ່ງ ຈະເຊື່ອມຄົນນັ້ນເຂົ້າກັບສາງນີ້.',
++  'Date of death, if the patient has died':
++    'ວັນທີເສຍຊີວິດ, ຖ້າຄົນເຈັບເສຍຊີວິດແລ້ວ',
++  'Prototype settings': 'ການຕັ້ງຄ່າຕົ້ນແບບ',
++  'Patient search:': 'ການຄົ້ນຫາຄົນເຈັບ:',
++  'Choose the patient in a dialog': 'ເລືອກຄົນເຈັບໃນໜ້າຕ່າງ',
++  'Search as you type': 'ຄົ້ນຫາໃນຂະນະພິມ',
++  'Date of birth': 'ວັນເດືອນປີເກີດ',
++  'This site is the central server': 'ບ່ອນນີ້ແມ່ນເຊີບເວີກາງ',
++  "Other sites can't be reached": 'ບໍ່ສາມາດເຊື່ອມຕໍ່ບ່ອນອື່ນໄດ້',
++  'Signed-in user:': 'ຜູ້ໃຊ້ທີ່ເຂົ້າສູ່ລະບົບ:',
++  'Can create and edit patients': 'ສາມາດສ້າງ ແລະ ແກ້ໄຂຄົນເຈັບໄດ້',
++  Dispensing: 'ການຈ່າຍຢາ',
++  'New dispensing record': 'ບັນທຶກການຈ່າຍຢາໃໝ່',
++  'Enter a name, date of birth or patient ID to search':
++    'ໃສ່ຊື່, ວັນເດືອນປີເກີດ ຫຼື ID ຄົນເຈັບ ເພື່ອຄົ້ນຫາ',
++  'One field': 'ຊ່ອງດຽວ',
++  'Exact date': 'ວັນທີແນ່ນອນ',
++  'Y / M / D boxes': 'ຊ່ອງ ປີ / ເດືອນ / ວັນ',
++  'Accepts "1984", "Mar 1984" or a full date: the proposal':
++    'ຮັບ "1984", "Mar 1984" ຫຼື ວັນທີເຕັມ: ຂໍ້ສະເໜີ',
++  'A full date or nothing: what the app does today':
++    'ວັນທີເຕັມ ຫຼື ບໍ່ໃສ່ຫຍັງ: ຄືທີ່ແອັບເຮັດໃນປັດຈຸບັນ',
++  'Three numeric boxes, each usable on its own':
++    'ສາມຊ່ອງຕົວເລກ, ໃຊ້ແຕ່ລະຊ່ອງແຍກກັນໄດ້',
++  'A full date, or nothing': 'ວັນທີເຕັມ, ຫຼື ບໍ່ໃສ່ຫຍັງ',
++  'A date, a month and year, or a year':
++    'ວັນທີ, ເດືອນ ແລະ ປີ, ຫຼື ປີ',
++  'Clear date of birth': 'ລ້າງວັນເດືອນປີເກີດ',
++  'Any part on its own: a year, a month, a day':
++    'ສ່ວນໃດກໍໄດ້: ປີ, ເດືອນ, ວັນ',
++  'Year of birth': 'ປີເກີດ',
++  'Month of birth': 'ເດືອນເກີດ',
++  'Day of birth': 'ວັນເກີດ',
++  'Read only:': 'ອ່ານໄດ້ຢ່າງດຽວ:',
++  'Clear last name': 'ລ້າງນາມສະກຸນ',
++  'Clear first name': 'ລ້າງຊື່',
++  'Clear patient ID': 'ລ້າງ ID ຄົນເຈັບ',
++  'Clear address': 'ລ້າງທີ່ຢູ່',
++  "Couldn't reach other health facilities. This person may already be registered elsewhere.":
++    'ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້. ຄົນນີ້ອາດລົງທະບຽນຢູ່ບ່ອນອື່ນແລ້ວ.',
++  'Search other health facilities': 'ຄົ້ນຫາສະຖານບໍລິການສຸຂະພາບອື່ນ',
++  'Not on the list? Search other health facilities':
++    'ບໍ່ມີໃນລາຍການບໍ? ຄົ້ນຫາສະຖານບໍລິການສຸຂະພາບອື່ນ',
++  'Search other facilities': 'ຄົ້ນຫາສະຖານບໍລິການອື່ນ',
++  'Type a name, date of birth or patient ID':
++    'ພິມຊື່, ວັນເດືອນປີເກີດ ຫຼື ID ຄົນເຈັບ',
++  'Patient ID': 'ID ຄົນເຈັບ',
++  'First name': 'ຊື່',
++  'Last name': 'ນາມສະກຸນ',
++  'Why is this unavailable?': 'ເປັນຫຍັງອັນນີ້ໃຊ້ບໍ່ໄດ້?',
++  'Change prescription': 'ປ່ຽນໃບສັ່ງຢາ',
++  'Undo verify': 'ຍົກເລີກການຢືນຢັນ',
++  'Change this prescription?': 'ປ່ຽນໃບສັ່ງຢານີ້ບໍ?',
++  'Not allowed': 'ບໍ່ອະນຸຍາດ',
++  'Enter a year, a month and year, or a date':
++    'ໃສ່ປີ, ເດືອນ ແລະ ປີ, ຫຼື ວັນທີ',
++  'Too many parts for a date of birth': 'ວັນເດືອນປີເກີດມີຫຼາຍສ່ວນເກີນໄປ',
++  'Only the month can be a name': 'ມີແຕ່ເດືອນທີ່ເປັນຊື່ໄດ້',
++  'Too many numbers for a date of birth': 'ວັນເດືອນປີເກີດມີຕົວເລກຫຼາຍເກີນໄປ',
++  'Getting patient': 'ກຳລັງດຶງຂໍ້ມູນຄົນເຈັບ',
++  Linking: 'ກຳລັງເຊື່ອມ',
++  'to this store…': 'ເຂົ້າກັບສາງນີ້…',
++  "Couldn't reach other health facilities, so":
++    'ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້, ສະນັ້ນ',
++  "can't be brought to this store yet.": 'ຍັງເອົາເຂົ້າສາງນີ້ບໍ່ໄດ້.',
++  'Patient search failed': 'ການຄົ້ນຫາຄົນເຈັບລົ້ມເຫຼວ',
++  'Seen today': 'ພົບແພດມື້ນີ້',
++  'No matches here. Checking other health facilities…':
++    'ບໍ່ພົບຢູ່ນີ້. ກຳລັງກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນ…',
++  'No matches here or at other health facilities':
++    'ບໍ່ພົບຢູ່ນີ້ ຫຼື ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ',
++  'Other facility': 'ສະຖານບໍລິການອື່ນ',
++  "You don't have permission to create patients":
++    'ທ່ານບໍ່ມີສິດສ້າງຄົນເຈັບ',
++  "You don't have permission to edit patients": 'ທ່ານບໍ່ມີສິດແກ້ໄຂຄົນເຈັບ',
++  'Search other diagnoses': 'ຄົ້ນຫາການວິນິດໄສອື່ນ',
++
++  // ─── Records list (Standard screens) ──────────────────────────────────
++  Medicines: 'ຢາ',
++  Name: 'ຊື່',
++  Status: 'ສະຖານະ',
++  Number: 'ເລກທີ',
++  'Dispensed date': 'ວັນທີຈ່າຍຢາ',
++  Reference: 'ອ້າງອີງ',
++  Picked: 'ຈັດຢາແລ້ວ',
++  Verified: 'ຢືນຢັນແລ້ວ',
++  Cancelled: 'ຍົກເລີກແລ້ວ',
++  New: 'ໃໝ່',
++  'Export CSV': 'ສົ່ງອອກ CSV',
++  'Export/Print': 'ສົ່ງອອກ/ພິມ',
++  'Add filter': 'ເພີ່ມຕົວກັ່ນຕອງ',
++  'Name:': 'ຊື່:',
++  'Dispensed date:': 'ວັນທີຈ່າຍຢາ:',
++  'Select dates': 'ເລືອກວັນທີ',
++  'Clear all': 'ລ້າງທັງໝົດ',
++  'Dr Somphone Keomany': 'ທ່ານໝໍ Somphone Keomany',
++  'Dr Khamphet Vongsa': 'ທ່ານໝໍ Khamphet Vongsa',
++  'Nurse Vilayvanh Sisouphanh': 'ພະຍາບານ Vilayvanh Sisouphanh',
++  'Dr Bounmy Inthavong': 'ທ່ານໝໍ Bounmy Inthavong',
++  'HIV care': 'ການດູແລ HIV',
++  Tuberculosis: 'ວັນນະໂລກ',
++  Diabetes: 'ເບົາຫວານ',
++  'Upper respiratory tract infection': 'ການຕິດເຊື້ອທາງເດີນຫາຍໃຈສ່ວນເທິງ',
++  'Uncomplicated malaria': 'ໄຂ້ຍຸງທີ່ບໍ່ມີອາການແຊກຊ້ອນ',
++  Hypertension: 'ຄວາມດັນເລືອດສູງ',
++  'Type 2 diabetes': 'ເບົາຫວານປະເພດ 2',
++  'Acute diarrhoea': 'ຖອກທ້ອງສ້ວຍແຫຼມ',
++  'Take 1 tablet three times a day': 'ກິນ 1 ເມັດ ມື້ລະ 3 ເທື່ອ',
++  'Take 2 tablets twice a day after food': 'ກິນ 2 ເມັດ ມື້ລະ 2 ເທື່ອ ຫຼັງອາຫານ',
++  'Take 1 daily in the morning': 'ກິນ 1 ເມັດ ມື້ລະເທື່ອ ຕອນເຊົ້າ',
++  'As needed for pain, up to 4 times a day':
++    'ກິນເວລາເຈັບ, ບໍ່ເກີນ 4 ເທື່ອຕໍ່ມື້',
++  'Shelf A1': 'ຊັ້ນ A1',
++  'Shelf A2': 'ຊັ້ນ A2',
++  'Shelf B1': 'ຊັ້ນ B1',
++  Fridge: 'ຕູ້ເຢັນ',
++  Repeat: 'ຮັບຢາຊ້ຳ',
++  'Collected by daughter': 'ລູກສາວມາຮັບແທນ',
++  'Short-dated stock': 'ສະຕ໋ອກໃກ້ໝົດອາຍຸ',
++  Capsule: 'ແຄບຊູນ',
++  Tablet: 'ເມັດ',
++  Sachet: 'ຊອງ',
++  Inhaler: 'ຢາພົ່ນ',
++
++  // ─── Amounts, cart, stock ─────────────────────────────────────────────
++  'in the cart,': 'ຢູ່ໃນກະຕ່າ,',
++  'Dispense in': 'ຈ່າຍເປັນ',
++  Quantity: 'ຈຳນວນ',
++  'Another amount': 'ຈຳນວນອື່ນ',
++  Amount: 'ຈຳນວນ',
++  'This adds to the': 'ອັນນີ້ຈະເພີ່ມໃສ່',
++  'already in the cart.': 'ທີ່ມີຢູ່ໃນກະຕ່າແລ້ວ.',
++  'Or a usual amount': 'ຫຼື ຈຳນວນທີ່ໃຊ້ປະຈຳ',
++  'None left': 'ບໍ່ເຫຼືອ',
++  'Running low': 'ໃກ້ໝົດ',
++  'Add to order': 'ເພີ່ມໃສ່ໃບສັ່ງຊື້',
++  'Open order': 'ເປີດໃບສັ່ງຊື້',
++  'The system shows none in stock.': 'ລະບົບສະແດງວ່າບໍ່ມີໃນສະຕ໋ອກ.',
++  'To give more, ask someone who can correct stock.':
++    'ຖ້າຈະໃຫ້ຫຼາຍກວ່ານີ້, ໃຫ້ຖາມຄົນທີ່ແກ້ໄຂສະຕ໋ອກໄດ້.',
++  'Correct the stock': 'ແກ້ໄຂສະຕ໋ອກ',
++  '1 medicine': 'ຢາ 1 ລາຍການ',
++  Free: 'ບໍ່ເສຍເງິນ',
++  Empty: 'ຫວ່າງເປົ່າ',
++  Item: 'ລາຍການ',
++  Qty: 'ຈຳນວນ',
++  Price: 'ລາຄາ',
++  Directions: 'ວິທີໃຊ້',
++  'Patient type': 'ປະເພດຄົນເຈັບ',
++  'Paid by': 'ຈ່າຍໂດຍ',
++  'The system shows': 'ລະບົບສະແດງ',
++  Dispensed: 'ຈ່າຍຢາແລ້ວ',
++  'View record': 'ເບິ່ງບັນທຶກ',
++  Print: 'ພິມ',
++  Diagnosis: 'ການວິນິດໄສ',
++  'Total to collect': 'ຍອດທີ່ຕ້ອງເກັບເງິນ',
++  'Dispensing Receipt': 'ໃບບິນຈ່າຍຢາ',
++  'Unnamed patient': 'ຄົນເຈັບບໍ່ລະບຸຊື່',
++  'unnamed patient': 'ຄົນເຈັບບໍ່ລະບຸຊື່',
++  'the unnamed patient': 'ຄົນເຈັບບໍ່ລະບຸຊື່',
++  Patient: 'ຄົນເຈັບ',
++  Address: 'ທີ່ຢູ່',
++  'No.': 'ລຳດັບ',
++  Medicine: 'ຢາ',
++  'Unit price': 'ລາຄາຕໍ່ຫົວໜ່ວຍ',
++  'Dispensing record': 'ບັນທຶກການຈ່າຍຢາ',
++  Total: 'ຍອດລວມ',
++  'Dispensed by': 'ຈ່າຍຢາໂດຍ',
++  'You do not have permission to cancel a finished dispense.':
++    'ທ່ານບໍ່ມີສິດຍົກເລີກການຈ່າຍຢາທີ່ສຳເລັດແລ້ວ.',
++  'Not chosen': 'ຍັງບໍ່ໄດ້ເລືອກ',
++  'Cancel dispense': 'ຍົກເລີກການຈ່າຍຢາ',
++  'Save changes': 'ບັນທຶກການປ່ຽນແປງ',
++  'Dispense and print': 'ຈ່າຍຢາ ແລະ ພິມ',
++  Dispense: 'ຈ່າຍຢາ',
++  'Admin fee': 'ຄ່າທຳນຽມ',
++  'Record patients': 'ບັນທຶກຄົນເຈັບ',
++  'Count only': 'ນັບຢ່າງດຽວ',
++  'Type the other diagnosis': 'ພິມການວິນິດໄສອື່ນ',
++  'Choose a diagnosis': 'ເລືອກການວິນິດໄສ',
++  'Choose how it is paid': 'ເລືອກວິທີຈ່າຍເງິນ',
++  'Today is closed — reopen it to record more':
++    'ມື້ນີ້ປິດແລ້ວ — ເປີດຄືນເພື່ອບັນທຶກເພີ່ມ',
++  'Press a medicine to add it first': 'ກົດຢາເພື່ອເພີ່ມກ່ອນ',
++  'Press an amount on a medicine first': 'ກົດຈຳນວນຢູ່ຢາກ່ອນ',
++  'Dispensed to the unnamed patient': 'ຈ່າຍຢາໃຫ້ຄົນເຈັບບໍ່ລະບຸຊື່ແລ້ວ',
++  'Dispense or clear the cart first, then edit.':
++    'ຈ່າຍຢາ ຫຼື ລ້າງກະຕ່າກ່ອນ, ແລ້ວຈຶ່ງແກ້ໄຂ.',
++  "On this month's order": 'ຢູ່ໃນໃບສັ່ງຊື້ເດືອນນີ້',
++
++  // ─── Prototype settings panel ─────────────────────────────────────────
++  'Medicines as:': 'ສະແດງຢາເປັນ:',
++  'Medicines as': 'ສະແດງຢາເປັນ',
++  Grid: 'ຕາໜ່າງ',
++  List: 'ລາຍການ',
++  'Diagnosis list': 'ລາຍການການວິນິດໄສ',
++  'All, A to Z': 'ທັງໝົດ, A ຫາ Z',
++  'Most common first': 'ທີ່ພົບເລື້ອຍທີ່ສຸດກ່ອນ',
++  'Diagnosis as': 'ສະແດງການວິນິດໄສເປັນ',
++  'Common + search': 'ທີ່ພົບເລື້ອຍ + ຄົ້ນຫາ',
++  All: 'ທັງໝົດ',
++  Search: 'ຄົ້ນຫາ',
++  'Start a record': 'ເລີ່ມບັນທຶກ',
++  'On the page': 'ຢູ່ໃນໜ້າ',
++  'In a dialog': 'ໃນໜ້າຕ່າງ',
++  'Recently dispensed under Who is this for?':
++    'ຈ່າຍຢາຫຼ້າສຸດ ຢູ່ລຸ່ມ ແມ່ນໃຫ້ໃຜ?',
++  'Dispensed shown': 'ສະແດງການຈ່າຍຢາ',
++  'In the cart': 'ໃນກະຕ່າ',
++  'Beside Who is it for?': 'ຂ້າງ ແມ່ນໃຫ້ໃຜ?',
++  'Look:': 'ໜ້າຕາ:',
++  Look: 'ໜ້າຕາ',
++  Defined: 'ກຳນົດແລ້ວ',
++  Current: 'ປັດຈຸບັນ',
++  Success: 'ສຳເລັດ',
++  'Centre of screen': 'ກາງໜ້າຈໍ',
++  'Animate the success': 'ເຄື່ອນໄຫວເມື່ອສຳເລັດ',
++  'Simple / Standard switch in the header':
++    'ປຸ່ມສະຫຼັບ ແບບງ່າຍ / ມາດຕະຖານ ຢູ່ຫົວໜ້າ',
++  'Stock figure on every card': 'ຕົວເລກສະຕ໋ອກໃນທຸກບັດ',
++  'Stock on cards': 'ສະຕ໋ອກໃນບັດ',
++  'Top right': 'ເທິງເບື້ອງຂວາ',
++  'Under the name': 'ລຸ່ມຊື່',
++  'Add to order buttons': 'ປຸ່ມ ເພີ່ມໃສ່ໃບສັ່ງຊື້',
++  'Next patient button': 'ປຸ່ມ ຄົນເຈັບຕໍ່ໄປ',
++  'Store settings:': 'ການຕັ້ງຄ່າສາງ:',
++  'Print after dispensing': 'ພິມຫຼັງຈ່າຍຢາ',
++  'Dispensing screen': 'ໜ້າຈໍຈ່າຍຢາ',
++  Simple: 'ແບບງ່າຍ',
++  Standard: 'ມາດຕະຖານ',
++  'Use the unnamed patient': 'ໃຊ້ຄົນເຈັບບໍ່ລະບຸຊື່',
++  'Start with Unnamed patient': 'ເລີ່ມດ້ວຍຄົນເຈັບບໍ່ລະບຸຊື່',
++  'Offer Count only': 'ໃຫ້ເລືອກ ນັບຢ່າງດຽວ',
++  'Offer Dispense in boxes': 'ໃຫ້ເລືອກ ຈ່າຍເປັນກັບ',
++  'Offer Directions': 'ໃຫ້ເລືອກ ວິທີໃຊ້',
++  'Offer Outreach trip': 'ໃຫ້ເລືອກ ການລົງພື້ນທີ່',
++  'User:': 'ຜູ້ໃຊ້:',
++  'Can cancel finished dispenses': 'ສາມາດຍົກເລີກການຈ່າຍຢາທີ່ສຳເລັດແລ້ວ',
++  'Can correct stock': 'ສາມາດແກ້ໄຂສະຕ໋ອກ',
++  'Demo:': 'ສາທິດ:',
++  'Stock runs out elsewhere before the next Dispense':
++    'ສະຕ໋ອກໝົດຢູ່ບ່ອນອື່ນ ກ່ອນການຈ່າຍຢາຄັ້ງຕໍ່ໄປ',
++  'Medicine cards:': 'ບັດຢາ:',
++  'Tap a card for an amount': 'ແຕະບັດເພື່ອໃສ່ຈຳນວນ',
++  'Show:': 'ສະແດງ:',
++  'Numbered steps': 'ຂັ້ນຕອນມີເລກ',
++  'Ask who it is for first': 'ຖາມກ່ອນວ່າໃຫ້ໃຜ',
++  'Dispensing records opens': 'ບັນທຶກການຈ່າຍຢາ ເປີດເປັນ',
++  'Standard records': 'ບັນທຶກແບບມາດຕະຖານ',
++  'Simple list': 'ລາຍການແບບງ່າຍ',
++  'Dispensing records as a page': 'ບັນທຶກການຈ່າຍຢາ ເປັນໜ້າ',
++  'Recent patients as a full list': 'ຄົນເຈັບຫຼ້າສຸດ ເປັນລາຍການເຕັມ',
++  'Colours and icons on medicines': 'ສີ ແລະ ໄອຄອນໃນຢາ',
++  'Search card after the medicines': 'ບັດຄົ້ນຫາ ຢູ່ຫຼັງຢາ',
++  'Outpatient / Inpatient': 'ຄົນເຈັບນອກ / ຄົນເຈັບໃນ',
++  'Cart:': 'ກະຕ່າ:',
++  'Show Earlier today when empty': 'ສະແດງ ກ່ອນໜ້ານີ້ມື້ນີ້ ເມື່ອຫວ່າງ',
++  'Currency:': 'ສະກຸນເງິນ:',
++  Currency: 'ສະກຸນເງິນ',
++  'US dollar ($)': 'ໂດລາສະຫະລັດ ($)',
++  'Lao kip (₭)': 'ກີບລາວ (₭)',
++  'Admin fee per visit:': 'ຄ່າທຳນຽມຕໍ່ການມາກວດ:',
++  'Charge an admin fee': 'ເກັບຄ່າທຳນຽມ',
++  Outpatient: 'ຄົນເຈັບນອກ',
++  outpatient: 'ຄົນເຈັບນອກ',
++  'Every visit': 'ທຸກຄັ້ງທີ່ມາ',
++  Inpatient: 'ຄົນເຈັບໃນ',
++  inpatient: 'ຄົນເຈັບໃນ',
++
++  // ─── Dispensing screen ────────────────────────────────────────────────
++  'Dispense undone. The medicines are back in the cart. Change them and dispense again, or clear the cart.':
++    'ຍົກເລີກການຈ່າຍຢາແລ້ວ. ຢາກັບຄືນເຂົ້າກະຕ່າແລ້ວ. ປ່ຽນ ແລ້ວຈ່າຍຢາໃໝ່, ຫຼື ລ້າງກະຕ່າ.',
++  'Dispense cancelled. Change it in the cart, then dispense again.':
++    'ຍົກເລີກການຈ່າຍຢາແລ້ວ. ປ່ຽນໃນກະຕ່າ, ແລ້ວຈ່າຍຢາໃໝ່.',
++  'More actions': 'ຄຳສັ່ງເພີ່ມເຕີມ',
++  'Cancelled. It cannot be edited.': 'ຍົກເລີກແລ້ວ. ແກ້ໄຂບໍ່ໄດ້.',
++  'Finished. It cannot be edited.': 'ສຳເລັດແລ້ວ. ແກ້ໄຂບໍ່ໄດ້.',
++  'Not dispensed yet. It cannot be edited here.':
++    'ຍັງບໍ່ໄດ້ຈ່າຍຢາ. ແກ້ໄຂຢູ່ນີ້ບໍ່ໄດ້.',
++  'This visit cannot be edited here.': 'ການມາກວດນີ້ ແກ້ໄຂຢູ່ນີ້ບໍ່ໄດ້.',
++  Edit: 'ແກ້ໄຂ',
++  'Back to cart': 'ກັບໄປກະຕ່າ',
++  'New dispense': 'ຈ່າຍຢາໃໝ່',
++  Cancel: 'ຍົກເລີກ',
++  Save: 'ບັນທຶກ',
++  'The system shows only': 'ລະບົບສະແດງວ່າມີພຽງ',
++  'in stock.': 'ໃນສະຕ໋ອກ.',
++  'The stock went down after you added this.':
++    'ສະຕ໋ອກຫຼຸດລົງຫຼັງຈາກທ່ານເພີ່ມອັນນີ້.',
++  'The system now shows none in stock.': 'ຕອນນີ້ລະບົບສະແດງວ່າບໍ່ມີໃນສະຕ໋ອກ.',
++  Remove: 'ເອົາອອກ',
++  'Not dispensed.': 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ.',
++  'Give what there is, or correct the stock, then press Dispense again.':
++    'ໃຫ້ເທົ່າທີ່ມີ, ຫຼື ແກ້ໄຂສະຕ໋ອກ, ແລ້ວກົດ ຈ່າຍຢາ ອີກຄັ້ງ.',
++  'Next patient': 'ຄົນເຈັບຕໍ່ໄປ',
++  'Changes saved for': 'ບັນທຶກການປ່ຽນແປງແລ້ວ ສຳລັບ',
++  'Dispensed to': 'ຈ່າຍຢາໃຫ້',
++  'Changes saved': 'ບັນທຶກການປ່ຽນແປງແລ້ວ',
++  View: 'ເບິ່ງ',
++  'Ready for the next patient': 'ພ້ອມສຳລັບຄົນເຈັບຕໍ່ໄປ',
++  'Press an amount to start.': 'ກົດຈຳນວນເພື່ອເລີ່ມ.',
++  'Dispensing records': 'ບັນທຶກການຈ່າຍຢາ',
++  'Pack the outreach bag': 'ຈັດກະເປົ໋າລົງພື້ນທີ່',
++  'Check the bag back in': 'ກວດກະເປົ໋າເມື່ອກັບມາ',
++  'Dispensing on outreach': 'ຈ່າຍຢາໃນການລົງພື້ນທີ່',
++  Other: 'ອື່ນໆ',
++  'Search diagnoses…': 'ຄົ້ນຫາການວິນິດໄສ…',
++  'Choose one or more': 'ເລືອກໜຶ່ງ ຫຼື ຫຼາຍກວ່າ',
++  'Other diagnosis': 'ການວິນິດໄສອື່ນ',
++  'Search diagnoses': 'ຄົ້ນຫາການວິນິດໄສ',
++  'Search, or type a diagnosis not on the list':
++    'ຄົ້ນຫາ, ຫຼື ພິມການວິນິດໄສທີ່ບໍ່ມີໃນລາຍການ',
++  'Not on the list.': 'ບໍ່ມີໃນລາຍການ.',
++  'Show the most common only': 'ສະແດງສະເພາະທີ່ພົບເລື້ອຍທີ່ສຸດ',
++  'Search other diagnoses…': 'ຄົ້ນຫາການວິນິດໄສອື່ນ…',
++  'Change diagnosis': 'ປ່ຽນການວິນິດໄສ',
++  '+ Add diagnosis': '+ ເພີ່ມການວິນິດໄສ',
++  'No diagnosis': 'ບໍ່ມີການວິນິດໄສ',
++  'No patient record': 'ບໍ່ມີປະຫວັດຄົນເຈັບ',
++  'Paid by:': 'ຈ່າຍໂດຍ:',
++  'Diagnosis:': 'ການວິນິດໄສ:',
++  'Edit visit': 'ແກ້ໄຂການມາກວດ',
++  'Choose…': 'ເລືອກ…',
++  Yesterday: 'ມື້ວານ',
++  'Recent patients': 'ຄົນເຈັບຫຼ້າສຸດ',
++  'No matches here. Couldn\'t reach other health facilities.':
++    'ບໍ່ພົບຢູ່ນີ້. ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້.',
++  'No matches here · at another health facility:':
++    'ບໍ່ພົບຢູ່ນີ້ · ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
++  'No matches here': 'ບໍ່ພົບຢູ່ນີ້',
++  'Recently dispensed': 'ຈ່າຍຢາຫຼ້າສຸດ',
++  'View all': 'ເບິ່ງທັງໝົດ',
++  'Matching patients': 'ຄົນເຈັບທີ່ກົງກັນ',
++  'Search with more details…': 'ຄົ້ນຫາດ້ວຍລາຍລະອຽດເພີ່ມເຕີມ…',
++  Gender: 'ເພດ',
++  Village: 'ບ້ານ',
++  'Last visit': 'ມາກວດຄັ້ງຫຼ້າສຸດ',
++  '· Other facility': '· ສະຖານບໍລິການອື່ນ',
++  'Use “': 'ໃຊ້ “',
++  '” as a name only': '” ເປັນຊື່ຢ່າງດຽວ',
++  '· no patient record': '· ບໍ່ມີປະຫວັດຄົນເຈັບ',
++  'Choose a specific patient, or the unnamed patient':
++    'ເລືອກຄົນເຈັບທີ່ລະບຸ, ຫຼື ຄົນເຈັບບໍ່ລະບຸຊື່',
++  'Choose a patient': 'ເລືອກຄົນເຈັບ',
++  'Or choose a patient': 'ຫຼື ເລືອກຄົນເຈັບ',
++  'Choose a specific patient, or leave blank for the unnamed patient':
++    'ເລືອກຄົນເຈັບທີ່ລະບຸ, ຫຼື ປ່ອຍຫວ່າງໄວ້ສຳລັບຄົນເຈັບບໍ່ລະບຸຊື່',
++  'Choose a specific patient (optional)': 'ເລືອກຄົນເຈັບທີ່ລະບຸ (ບໍ່ບັງຄັບ)',
++  'Type a name or ID': 'ພິມຊື່ ຫຼື ID',
++  'Type a name': 'ພິມຊື່',
++  'Step 1 of 3 — pack the bag. Press the amounts you are taking out today.':
++    'ຂັ້ນຕອນ 1 ຈາກ 3 — ຈັດກະເປົ໋າ. ກົດຈຳນວນທີ່ທ່ານຈະເອົາອອກໄປມື້ນີ້.',
++  'Step 2 of 3 — you are out on outreach. Amounts shown are what is left in your bag, and this works with no network.':
++    'ຂັ້ນຕອນ 2 ຈາກ 3 — ທ່ານກຳລັງລົງພື້ນທີ່. ຈຳນວນທີ່ສະແດງແມ່ນສິ່ງທີ່ເຫຼືອໃນກະເປົ໋າ, ແລະ ອັນນີ້ໃຊ້ໄດ້ໂດຍບໍ່ມີເຄືອຂ່າຍ.',
++  'Step 3 of 3 — check the bag back in.':
++    'ຂັ້ນຕອນ 3 ຈາກ 3 — ກວດກະເປົ໋າເມື່ອກັບມາ.',
++  'Back to dispensing': 'ກັບໄປການຈ່າຍຢາ',
++  'Today ·': 'ມື້ນີ້ ·',
++  'Outreach trip': 'ການລົງພື້ນທີ່',
++  'Finish or clear the person at the counter first':
++    'ເຮັດໃຫ້ສຳເລັດ ຫຼື ລ້າງຄົນທີ່ຢູ່ເຄົາເຕີກ່ອນ',
++  'Back at the clinic': 'ກັບມາສຸກສາລາແລ້ວ',
++  'Change this dispense?': 'ປ່ຽນການຈ່າຍຢານີ້ບໍ?',
++  'Cancel this dispense?': 'ຍົກເລີກການຈ່າຍຢານີ້ບໍ?',
++  'What is in the cart now is cleared.': 'ສິ່ງທີ່ຢູ່ໃນກະຕ່າຕອນນີ້ຈະຖືກລ້າງ.',
++  'Keep it': 'ເກັບໄວ້',
++  'Stock & order': 'ສະຕ໋ອກ ແລະ ໃບສັ່ງຊື້',
++  'Today is closed. Reopen it from the day report to record anything more.':
++    'ມື້ນີ້ປິດແລ້ວ. ເປີດຄືນຈາກລາຍງານປະຈຳວັນ ເພື່ອບັນທຶກເພີ່ມ.',
++  'Count only: a press is recorded straight away, with no patient attached. Tap a chip to take one back.':
++    'ນັບຢ່າງດຽວ: ການກົດແຕ່ລະເທື່ອຖືກບັນທຶກທັນທີ ໂດຍບໍ່ມີຄົນເຈັບ. ແຕະປ້າຍເພື່ອເອົາຄືນ.',
++  'Closed at': 'ປິດເວລາ',
++  'units will be recorded as dispensed': 'ຫົວໜ່ວຍ ຈະຖືກບັນທຶກວ່າຈ່າຍແລ້ວ',
++  'units will be written off': 'ຫົວໜ່ວຍ ຈະຖືກຕັດອອກ',
++  'Everything matches': 'ທຸກຢ່າງກົງກັນ',
++  'Finish the outreach day': 'ສິ້ນສຸດມື້ລົງພື້ນທີ່',
++  'medicines ·': 'ລາຍການຢາ ·',
++  'units in the bag': 'ຫົວໜ່ວຍ ໃນກະເປົ໋າ',
++  'Take the bag out': 'ເອົາກະເປົ໋າອອກໄປ',
++  'units tallied': 'ຫົວໜ່ວຍ ທີ່ນັບແລ້ວ',
++  'Review the day': 'ທົບທວນມື້ນີ້',
++  'Discard changes': 'ຍົກເລີກການປ່ຽນແປງ',
++  'Who is it for?': 'ແມ່ນໃຫ້ໃຜ?',
++  'Count what is on the shelf so the figure is right from now on.':
++    'ນັບສິ່ງທີ່ຢູ່ເທິງຊັ້ນ ເພື່ອໃຫ້ຕົວເລກຖືກຕ້ອງຕັ້ງແຕ່ນີ້ໄປ.',
++  Recount: 'ນັບໃໝ່',
++  'Add medicines': 'ເພີ່ມຢາ',
++  'Choose medicines': 'ເລືອກຢາ',
++  'Dispensed. Next patient starts the next record.':
++    'ຈ່າຍຢາແລ້ວ. ຄົນເຈັບຕໍ່ໄປຈະເລີ່ມບັນທຶກໃໝ່.',
++  'Start a new dispensing record first': 'ເລີ່ມບັນທຶກການຈ່າຍຢາໃໝ່ກ່ອນ',
++  'Choose who it is for first': 'ເລືອກກ່ອນວ່າໃຫ້ໃຜ',
++  'Press a medicine to add it, or search': 'ກົດຢາເພື່ອເພີ່ມ, ຫຼື ຄົ້ນຫາ',
++  'Press an amount, or search': 'ກົດຈຳນວນ, ຫຼື ຄົ້ນຫາ',
++  'in the bag': 'ໃນກະເປົ໋າ',
++  Take: 'ເອົາ',
++  'Undo dispense': 'ຍົກເລີກການຈ່າຍຢາ',
++  'In the bag': 'ໃນກະເປົ໋າ',
++  'Recorded today': 'ບັນທຶກມື້ນີ້',
++  'Check and dispense': 'ກວດ ແລະ ຈ່າຍຢາ',
++  'To dispense': 'ທີ່ຈະຈ່າຍ',
++  'For: not chosen yet': 'ໃຫ້: ຍັງບໍ່ໄດ້ເລືອກ',
++  'Value in the bag': 'ມູນຄ່າໃນກະເປົ໋າ',
++  'Value recorded today': 'ມູນຄ່າທີ່ບັນທຶກມື້ນີ້',
++  'The bag is empty. Press the amounts you are taking, or load the usual kit.':
++    'ກະເປົ໋າຫວ່າງເປົ່າ. ກົດຈຳນວນທີ່ທ່ານຈະເອົາໄປ, ຫຼື ໃສ່ຊຸດປະຈຳ.',
++  'Nothing recorded yet. Press an amount as you hand it out.':
++    'ຍັງບໍ່ມີການບັນທຶກ. ກົດຈຳນວນໃນເວລາທີ່ທ່ານຢາຍຢາ.',
++  'No dispensing record started.': 'ຍັງບໍ່ໄດ້ເລີ່ມບັນທຶກການຈ່າຍຢາ.',
++  'Nothing yet. Press a medicine to add it.': 'ຍັງບໍ່ມີ. ກົດຢາເພື່ອເພີ່ມ.',
++  'Nothing yet. Press an amount on a medicine to add it.':
++    'ຍັງບໍ່ມີ. ກົດຈຳນວນຢູ່ຢາເພື່ອເພີ່ມ.',
++  'Start a new dispensing record': 'ເລີ່ມບັນທຶກການຈ່າຍຢາໃໝ່',
++  'Load the usual outreach kit': 'ໃສ່ຊຸດລົງພື້ນທີ່ປະຈຳ',
++  'Bag packed at': 'ຈັດກະເປົ໋າເວລາ',
++  'Given so far': 'ໃຫ້ໄປແລ້ວ',
++  'People served': 'ຈຳນວນຄົນທີ່ໄດ້ຮັບບໍລິການ',
++  'in stock': 'ໃນສະຕ໋ອກ',
++  Done: 'ສຳເລັດ',
++  'Simple view': 'ມຸມມອງແບບງ່າຍ',
++  'Not listed? Search all medicines': 'ບໍ່ມີໃນລາຍການບໍ? ຄົ້ນຫາຢາທັງໝົດ',
++  'Not listed? Search all medicines…': 'ບໍ່ມີໃນລາຍການບໍ? ຄົ້ນຫາຢາທັງໝົດ…',
++  '· on order': '· ສັ່ງຊື້ໄວ້ແລ້ວ',
++  'None in stock': 'ບໍ່ມີໃນສະຕ໋ອກ',
++  'Enter an amount': 'ໃສ່ຈຳນວນ',
++  'Enter amount': 'ໃສ່ຈຳນວນ',
++  'Show medicines for': 'ສະແດງຢາສຳລັບ',
++  'Dispensed today (': 'ຈ່າຍຢາມື້ນີ້ (',
++  'Nobody served yet today.': 'ມື້ນີ້ຍັງບໍ່ມີໃຜມາຮັບບໍລິການ.',
++  'Earlier today': 'ກ່ອນໜ້ານີ້ມື້ນີ້',
++  'Show fewer': 'ສະແດງໜ້ອຍລົງ',
++  Edited: 'ແກ້ໄຂແລ້ວ',
++  Time: 'ເວລາ',
++  'Dispensed today': 'ຈ່າຍຢາມື້ນີ້',
++  '1 dispense': 'ຈ່າຍຢາ 1 ຄັ້ງ',
++  'Nobody by that name today.': 'ມື້ນີ້ບໍ່ມີໃຜຊື່ນັ້ນ.',
++  'All dispensing records': 'ບັນທຶກການຈ່າຍຢາທັງໝົດ',
++  'Took out': 'ເອົາອອກໄປ',
++  'Gave out': 'ຢາຍໃຫ້',
++  'Should be left': 'ຄວນເຫຼືອ',
++  'Counted in the bag': 'ນັບໄດ້ໃນກະເປົ໋າ',
++  'What happened': 'ເກີດຫຍັງຂຶ້ນ',
++  'Not counted yet': 'ຍັງບໍ່ໄດ້ນັບ',
++  'Matches the records': 'ກົງກັບບັນທຶກ',
++  'Why?': 'ເປັນຫຍັງ?',
++  'People served while out': 'ຄົນທີ່ໄດ້ຮັບບໍລິການ ໃນເວລາລົງພື້ນທີ່',
++  'Medicines to count': 'ຢາທີ່ຕ້ອງນັບ',
++  'Still to count': 'ຍັງຕ້ອງນັບ',
++  'Count what is still in the bag and type it in. Anything left goes back on the clinic shelf — you do not need to do the sums.':
++    'ນັບສິ່ງທີ່ຍັງຢູ່ໃນກະເປົ໋າ ແລ້ວພິມໃສ່. ສິ່ງທີ່ເຫຼືອຈະກັບຄືນໄປຊັ້ນຂອງສຸກສາລາ — ທ່ານບໍ່ຈຳເປັນຕ້ອງຄິດໄລ່.',
++  'Nothing was taken out on this trip.': 'ການລົງພື້ນທີ່ຄັ້ງນີ້ບໍ່ໄດ້ເອົາຫຍັງອອກໄປ.',
++  '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
++  'still to count.': 'ຍັງຕ້ອງນັບ.',
++  'None left.': 'ບໍ່ເຫຼືອ.',
++  'Before closing the day': 'ກ່ອນປິດມື້',
++  'Review and send in Internal orders': 'ທົບທວນ ແລະ ສົ່ງ ໃນໃບສັ່ງຊື້ພາຍໃນ',
++  'Not now': 'ບໍ່ແມ່ນຕອນນີ້',
++  'Close the day anyway': 'ປິດມື້ເລີຍ',
++  'Close the day': 'ປິດມື້',
++  'Closing today leaves that figure wrong for whoever opens the store tomorrow. Recount now, or say the figure is right.':
++    'ການປິດມື້ນີ້ ຈະເຮັດໃຫ້ຕົວເລກນັ້ນຜິດສຳລັບຄົນທີ່ເປີດສາງມື້ອື່ນ. ນັບໃໝ່ຕອນນີ້, ຫຼື ຢືນຢັນວ່າຕົວເລກຖືກຕ້ອງ.',
++  'Nothing is short. Every medicine has more than two courses left, and every dispense today stayed within what the records said.':
++    'ບໍ່ມີຫຍັງຂາດ. ຢາທຸກລາຍການເຫຼືອຫຼາຍກວ່າສອງຊຸດການປິ່ນປົວ, ແລະ ການຈ່າຍຢາທຸກຄັ້ງມື້ນີ້ຢູ່ໃນຈຳນວນທີ່ບັນທຶກໄວ້.',
++  'Recount these': 'ນັບລາຍການເຫຼົ່ານີ້ໃໝ່',
++  'More was dispensed than the stock records showed. Count how many there are and enter it. It replaces the stock figure.':
++    'ຈ່າຍຢາໄປຫຼາຍກວ່າທີ່ບັນທຶກສະຕ໋ອກສະແດງ. ນັບວ່າມີເທົ່າໃດ ແລ້ວໃສ່. ມັນຈະແທນຕົວເລກສະຕ໋ອກ.',
++  'How many are there?': 'ມີເທົ່າໃດ?',
++  'Figure is right': 'ຕົວເລກຖືກຕ້ອງ',
++  'Low or out': 'ໃກ້ໝົດ ຫຼື ໝົດ',
++  "Add any you need to this month's order. Internal orders works out how much to ask for, and sends it.":
++    'ເພີ່ມສິ່ງທີ່ທ່ານຕ້ອງການໃສ່ໃບສັ່ງຊື້ເດືອນນີ້. ໃບສັ່ງຊື້ພາຍໃນ ຈະຄິດໄລ່ວ່າຕ້ອງຂໍເທົ່າໃດ ແລະ ສົ່ງໃຫ້.',
++  Clinic: 'ສຸກສາລາ',
++  Outreach: 'ລົງພື້ນທີ່',
++  Both: 'ທັງສອງ',
++  'Total dispensed': 'ຈ່າຍຢາທັງໝົດ',
++  'Left in stock': 'ເຫຼືອໃນສະຕ໋ອກ',
++  Value: 'ມູນຄ່າ',
++  'Where from': 'ຈາກບ່ອນໃດ',
++  'What went out today': 'ສິ່ງທີ່ອອກໄປມື້ນີ້',
++  'Total value dispensed': 'ມູນຄ່າຈ່າຍຢາທັງໝົດ',
++  'Admin fees': 'ຄ່າທຳນຽມ',
++  'By payment, with fees:': 'ຕາມການຈ່າຍເງິນ, ລວມຄ່າທຳນຽມ:',
++  'By payment:': 'ຕາມການຈ່າຍເງິນ:',
++  'Standard view': 'ມຸມມອງມາດຕະຖານ',
++  'first name': 'ຊື່',
++  'last name': 'ນາມສະກຸນ',
++  'their sex': 'ເພດ',
++  'Needed to add a new patient': 'ຕ້ອງການເພື່ອເພີ່ມຄົນເຈັບໃໝ່',
++  Back: 'ກັບຄືນ',
++  'Continue to medicines': 'ໄປຕໍ່ທີ່ຢາ',
++  'Find a patient': 'ຊອກຫາຄົນເຈັບ',
++  'By name, date of birth or ID': 'ດ້ວຍຊື່, ວັນເດືອນປີເກີດ ຫຼື ID',
++  'Not in the list?': 'ບໍ່ມີໃນລາຍການບໍ?',
++  'Add “': 'ເພີ່ມ “',
++  '” as a new patient': '” ເປັນຄົນເຈັບໃໝ່',
++  'Add a new patient': 'ເພີ່ມຄົນເຈັບໃໝ່',
++  'No one matches your search.': 'ບໍ່ມີໃຜກົງກັບການຄົ້ນຫາຂອງທ່ານ.',
++  'They will be added as:': 'ຈະຖືກເພີ່ມເປັນ:',
++  Their: '',
++  'is needed.': 'ແມ່ນຈຳເປັນ.',
++  'Type it above': 'ພິມໃສ່ດ້ານເທິງ',
++  'Date of birth not given': 'ບໍ່ໄດ້ໃສ່ວັນເດືອນປີເກີດ',
++  Born: 'ເກີດ',
++  Sex: 'ເພດ',
++  Male: 'ຊາຍ',
++  Female: 'ຍິງ',
++  'Add with full details': 'ເພີ່ມດ້ວຍລາຍລະອຽດເຕັມ',
++  'Add patient and continue': 'ເພີ່ມຄົນເຈັບ ແລະ ດຳເນີນການຕໍ່',
++  'Who is this for?': 'ແມ່ນໃຫ້ໃຜ?',
++  "Choose Unnamed patient, or find the patient's record if they have one.":
++    'ເລືອກ ຄົນເຈັບບໍ່ລະບຸຊື່, ຫຼື ຊອກຫາປະຫວັດຂອງຄົນເຈັບ ຖ້າມີ.',
++  'Add visit details': 'ເພີ່ມລາຍລະອຽດການມາກວດ',
++  'Create dispensing record': 'ສ້າງບັນທຶກການຈ່າຍຢາ',
++  'Nobody chosen yet': 'ຍັງບໍ່ໄດ້ເລືອກໃຜ',
++  'Today · Dec 11': 'ມື້ນີ້ · 11 ທ.ວ.',
++
++  // ─── Diagnoses ────────────────────────────────────────────────────────
++  'Upper respiratory infection': 'ການຕິດເຊື້ອທາງເດີນຫາຍໃຈສ່ວນເທິງ',
++  Pneumonia: 'ປອດອັກເສບ',
++  'Common cold': 'ໄຂ້ຫວັດທຳມະດາ',
++  'Influenza-like illness': 'ອາການຄ້າຍໄຂ້ຫວັດໃຫຍ່',
++  Dysentery: 'ບິດ',
++  Gastritis: 'ກະເພາະອາຫານອັກເສບ',
++  Malaria: 'ໄຂ້ຍຸງ',
++  'Dengue fever': 'ໄຂ້ເລືອດອອກ',
++  'Fever, cause unknown': 'ໄຂ້, ບໍ່ຮູ້ສາເຫດ',
++  'Typhoid fever': 'ໄຂ້ທໍລະພິດ',
++  'Urinary tract infection': 'ການຕິດເຊື້ອທາງເດີນປັດສະວະ',
++  'Skin infection': 'ການຕິດເຊື້ອຜິວໜັງ',
++  'Fungal skin infection': 'ເຊື້ອລາຜິວໜັງ',
++  Scabies: 'ຂີ້ທູດ',
++  'Wound or injury': 'ບາດແຜ ຫຼື ການບາດເຈັບ',
++  Burn: 'ໄຟລວກ',
++  Conjunctivitis: 'ເຍື່ອຕາອັກເສບ',
++  'Ear infection': 'ຫູອັກເສບ',
++  'Dental problem': 'ບັນຫາແຂ້ວ',
++  Anaemia: 'ເລືອດຈາງ',
++  Malnutrition: 'ຂາດສານອາຫານ',
++  'Worm infestation': 'ແມ່ທ້ອງ',
++  Headache: 'ເຈັບຫົວ',
++  'Back or joint pain': 'ເຈັບຫຼັງ ຫຼື ເຈັບຂໍ້',
++  Allergy: 'ພູມແພ້',
++  Asthma: 'ຫືດ',
++  'Tuberculosis, suspected': 'ສົງໄສວັນນະໂລກ',
++  'Antenatal care': 'ຝາກທ້ອງ',
++  'Family planning': 'ວາງແຜນຄອບຄົວ',
++  'Postnatal care': 'ການດູແລຫຼັງເກີດລູກ',
++
++  // ─── Medicine groups (medicine names stay as on the label) ────────────
++  'Pain and fever': 'ແກ້ປວດ ແລະ ລົດໄຂ້',
++  Antibiotics: 'ຢາຕ້ານເຊື້ອ',
++  Antimalarials: 'ຢາຕ້ານໄຂ້ຍຸງ',
++  Dewormers: 'ຢາຂ້າແມ່ທ້ອງ',
++  Diarrhoea: 'ຖອກທ້ອງ',
++  'Chronic conditions': 'ພະຍາດຊຳເຮື້ອ',
++  'Skin and eyes': 'ຜິວໜັງ ແລະ ຕາ',
++  'Vitamins and iron': 'ວິຕາມິນ ແລະ ທາດເຫຼັກ',
++  Vaccines: 'ວັກຊີນ',
++
++  // ─── Payment ──────────────────────────────────────────────────────────
++  Cash: 'ເງິນສົດ',
++  'Health insurance, government': 'ປະກັນສຸຂະພາບ, ຂອງລັດ',
++  'Health insurance, private': 'ປະກັນສຸຂະພາບ, ເອກະຊົນ',
++  'Government insurance': 'ປະກັນສຸຂະພາບຂອງລັດ',
++  'Private insurance': 'ປະກັນສຸຂະພາບເອກະຊົນ',
++
++  // ─── Stock to fix (outreach differences) ──────────────────────────────
++  'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
++  'Recorded as dispensed to an unnamed patient':
++    'ບັນທຶກວ່າຈ່າຍໃຫ້ຄົນເຈັບບໍ່ລະບຸຊື່',
++  'Damaged or broken': 'ເສຍຫາຍ ຫຼື ແຕກ',
++  'Recorded as a stock loss': 'ບັນທຶກເປັນສະຕ໋ອກເສຍຫາຍ',
++  'Expired and discarded': 'ໝົດອາຍຸ ແລະ ຖິ້ມແລ້ວ',
++  'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
++  'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
++  'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
++  'Recorded a dispense that did not happen':
++    'ບັນທຶກການຈ່າຍຢາທີ່ບໍ່ໄດ້ເກີດຂຶ້ນ',
++  'Cancels the dispense and returns the stock':
++    'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
++  'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
++  'Corrects the amount taken': 'ແກ້ໄຂຈຳນວນທີ່ເອົາໄປ',
++
++  'Select…': 'ເລືອກ…',
++  'Save & dispense': 'ບັນທຶກ ແລະ ຈ່າຍຢາ',
++  'one option available': 'ມີ 1 ຕົວເລືອກ',
++  'Dispensing Receipt, selected': 'ໃບບິນຈ່າຍຢາ, ເລືອກແລ້ວ',
++  anonymous: 'ບໍ່ລະບຸຊື່',
++
++  // ─── Print dialog ─────────────────────────────────────────────────────
++  'Select a form': 'ເລືອກແບບຟອມ',
++  'Export to Excel': 'ສົ່ງອອກເປັນ Excel',
++  'Download PDF': 'ດາວໂຫຼດ PDF',
++};
++
++/**
++ * Strings with parts filled in: {0}, {1}… match any text, and each part is
++ * translated on its own where it can be (a unit, a payment, a diagnosis).
++ */
++export const PATTERNS: [string, string][] = [
++  ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
++  ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
++  ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
++  [
++    '{0} patients here have this name, with a different birth year:',
++    'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
++  ],
++  ['{0} patients here may be this person:', 'ຄົນເຈັບ {0} ຄົນຢູ່ນີ້ ອາດແມ່ນຄົນນີ້:'],
++  [
++    '{0} patients at other health facilities may be this person:',
++    'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
++  ],
++  ['1984, or {0}', '1984, ຫຼື {0}'],
++  [
++    'Verify undone. Prescription {0} is cancelled and its items are on this new prescription, still set aside for the patient. Change them, then verify again.',
++    'ຍົກເລີກການຢືນຢັນແລ້ວ. ໃບສັ່ງຢາ {0} ຖືກຍົກເລີກ ແລະ ລາຍການຂອງມັນຢູ່ໃນໃບສັ່ງຢາໃໝ່ນີ້, ຍັງກັນໄວ້ໃຫ້ຄົນເຈັບ. ປ່ຽນ, ແລ້ວຢືນຢັນອີກຄັ້ງ.',
++  ],
++  [
++    'Prescription {0} is cancelled now and its stock goes back on the shelf. A new prescription opens with the same patient and items, ready to change and verify.',
++    'ໃບສັ່ງຢາ {0} ຖືກຍົກເລີກແລ້ວ ແລະ ສະຕ໋ອກຂອງມັນກັບຄືນເທິງຊັ້ນ. ໃບສັ່ງຢາໃໝ່ຈະເປີດ ດ້ວຍຄົນເຈັບ ແລະ ລາຍການດຽວກັນ, ພ້ອມປ່ຽນ ແລະ ຢືນຢັນ.',
++  ],
++  [
++    'Prescription {0} cancelled. Change this copy and verify it.',
++    'ຍົກເລີກໃບສັ່ງຢາ {0} ແລ້ວ. ປ່ຽນສະບັບນີ້ ແລະ ຢືນຢັນ.',
++  ],
++  ['Replaces prescription {0}', 'ແທນໃບສັ່ງຢາ {0}'],
++  ['"{0}" is not a month', '"{0}" ບໍ່ແມ່ນເດືອນ'],
++  ['No birth year starts with {0}', 'ບໍ່ມີປີເກີດທີ່ເລີ່ມດ້ວຍ {0}'],
++  ['There is no month {0}', 'ບໍ່ມີເດືອນ {0}'],
++  ['There is no day {0}', 'ບໍ່ມີວັນທີ {0}'],
++  ['{0} {1} {2} is not a real date', '{0} {1} {2} ບໍ່ແມ່ນວັນທີທີ່ມີແທ້'],
++  ['Born on day {0}, any month or year', 'ເກີດວັນທີ {0}, ເດືອນ ຫຼື ປີໃດກໍໄດ້'],
++  ['Born in {0}', 'ເກີດໃນ {0}'],
++  ['Born {0}, any year', 'ເກີດ {0}, ປີໃດກໍໄດ້'],
++  ['Born {0}', 'ເກີດ {0}'],
++  [
++    '{0} {1} at another health facility. Choosing one links them to this store',
++    '{0} {1} ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ. ການເລືອກຄົນໃດຄົນໜຶ່ງ ຈະເຊື່ອມເຂົ້າກັບສາງນີ້',
++  ],
++  ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
++  ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
++  ['{0} · checking other health facilities…', '{0} · ກຳລັງກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນ…'],
++  ['{0} · none at other health facilities', '{0} · ບໍ່ມີຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ'],
++  ['{0}. Add a first name or date of birth', '{0}. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ'],
++  ['{0} matches. Add a first name or date of birth', 'ພົບ {0} ລາຍການ. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ'],
++  ['{0} more {1}', 'ອີກ {0} {1}'],
++  ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
++  [
++    'The system shows only {0} in stock, and all {1} are in the cart.',
++    'ລະບົບສະແດງວ່າມີພຽງ {0} ໃນສະຕ໋ອກ, ແລະ ທັງໝົດ {1} ຢູ່ໃນກະຕ່າແລ້ວ.',
++  ],
++  [
++    'The system shows only {0} in stock. {1} {2} in the cart, so you can add up to {3}.',
++    'ລະບົບສະແດງວ່າມີພຽງ {0} ໃນສະຕ໋ອກ. ມີ {1} ຢູ່ໃນກະຕ່າ, ສະນັ້ນ ທ່ານເພີ່ມໄດ້ອີກບໍ່ເກີນ {3}.',
++  ],
++  [
++    'The system shows only {0} in stock. You can give up to {1}.',
++    'ລະບົບສະແດງວ່າມີພຽງ {0} ໃນສະຕ໋ອກ. ທ່ານໃຫ້ໄດ້ບໍ່ເກີນ {1}.',
++  ],
++  ['{0} medicines', 'ຢາ {0} ລາຍການ'],
++  ['Amount of {0} ({1}s)', 'ຈຳນວນ {0} ({1})'],
++  ['Remove {0} entirely', 'ເອົາ {0} ອອກທັງໝົດ'],
++  ['Directions for {0}', 'ວິທີໃຊ້ {0}'],
++  ['How many {0} are there?', 'ມີ {0} ເທົ່າໃດ?'],
++  ['Age {0}', 'ອາຍຸ {0}'],
++  ['No. {0}', 'ເລກທີ {0}'],
++  ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
++  ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
++  ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
++  ['{0} more {1} went out than the record showed.', 'ອອກໄປອີກ {0} {1} ຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.'],
++  ['{0} medicines had more go out than the record showed.', 'ຢາ {0} ລາຍການ ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.'],
++  ['No {0} in stock', 'ບໍ່ມີ {0} ໃນສະຕ໋ອກ'],
++  ['Only {0} of {1} in stock', 'ມີພຽງ {0} ຈາກ {1} ໃນສະຕ໋ອກ'],
++  ['Dispensed to {0} {1}', 'ຈ່າຍຢາໃຫ້ {0} {1} ແລ້ວ'],
++  ['Dispensed to {0}', 'ຈ່າຍຢາໃຫ້ {0} ແລ້ວ'],
++  ['Changes discarded. The dispense to {0} at {1} is as it was.', 'ຍົກເລີກການປ່ຽນແປງແລ້ວ. ການຈ່າຍຢາໃຫ້ {0} ເວລາ {1} ຍັງຄືເດີມ.'],
++  ['Bag packed · {0} units', 'ຈັດກະເປົ໋າແລ້ວ · {0} ຫົວໜ່ວຍ'],
++  ['Outreach day closed · {0} units recorded as given, {1} written off', 'ປິດມື້ລົງພື້ນທີ່ແລ້ວ · ບັນທຶກວ່າໃຫ້ແລ້ວ {0} ຫົວໜ່ວຍ, ຕັດອອກ {1}'],
++  ['Sent on order #{0}', 'ສົ່ງໃນໃບສັ່ງຊື້ #{0}'],
++  ['{0} counted — the shelf figure now reads {1}', 'ນັບໄດ້ {0} — ຕົວເລກເທິງຊັ້ນຕອນນີ້ແມ່ນ {1}'],
++  ['Day closed at {0} · {1} people · {2}', 'ປິດມື້ເວລາ {0} · {1} ຄົນ · {2}'],
++  ['Dispense to {0} cancelled. The medicines are back in stock.', 'ຍົກເລີກການຈ່າຍຢາໃຫ້ {0} ແລ້ວ. ຢາກັບຄືນເຂົ້າສະຕ໋ອກແລ້ວ.'],
++  ['Last: {0} · {1}', 'ຫຼ້າສຸດ: {0} · {1}'],
++  ['Last: {0}', 'ຫຼ້າສຸດ: {0}'],
++  ['The system now shows only {0}.', 'ຕອນນີ້ລະບົບສະແດງວ່າມີພຽງ {0}.'],
++  ['Give {0} instead', 'ໃຫ້ {0} ແທນ'],
++  ['There is not enough {0} in stock.', 'ມີ {0} ໃນສະຕ໋ອກບໍ່ພໍ.'],
++  ['{0} medicines do not have enough in stock.', 'ຢາ {0} ລາຍການ ມີໃນສະຕ໋ອກບໍ່ພໍ.'],
++  ['Stock corrected: {0} of {1}.', 'ແກ້ໄຂສະຕ໋ອກແລ້ວ: {0} ຂອງ {1}.'],
++  ["{0} This patient's {1} is more than that: lower the amount.", '{0} {1} ຂອງຄົນເຈັບນີ້ຫຼາຍກວ່ານັ້ນ: ຫຼຸດຈຳນວນລົງ.'],
++  ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
++  ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
++  ['Today · {0}', 'ມື້ນີ້ · {0}'],
++  ['Today {0}', 'ມື້ນີ້ {0}'],
++  ['today, {0}', 'ມື້ນີ້, {0}'],
++  ['Use "{0}" instead of "{1}"', 'ໃຊ້ "{0}" ແທນ "{1}"'],
++  ['Add "{0}"', 'ເພີ່ມ "{0}"'],
++  ['Show all {0} diagnoses', 'ສະແດງການວິນິດໄສທັງໝົດ {0} ລາຍການ'],
++  ['Paid by: {0}', 'ຈ່າຍໂດຍ: {0}'],
++  ['Diagnosis: {0}', 'ການວິນິດໄສ: {0}'],
++  [
++    'The dispense to {0} is cancelled now, and its medicines come back into the cart. Change what you need, then dispense again. What is in the cart now is cleared.',
++    'ການຈ່າຍຢາໃຫ້ {0} ຖືກຍົກເລີກແລ້ວ, ແລະ ຢາຂອງມັນກັບເຂົ້າກະຕ່າ. ປ່ຽນສິ່ງທີ່ທ່ານຕ້ອງການ, ແລ້ວຈ່າຍຢາໃໝ່. ສິ່ງທີ່ຢູ່ໃນກະຕ່າຕອນນີ້ຈະຖືກລ້າງ.',
++  ],
++  [
++    'The dispense to {0} is cancelled now, and its medicines come back into the cart. Change what you need, then dispense again.',
++    'ການຈ່າຍຢາໃຫ້ {0} ຖືກຍົກເລີກແລ້ວ, ແລະ ຢາຂອງມັນກັບເຂົ້າກະຕ່າ. ປ່ຽນສິ່ງທີ່ທ່ານຕ້ອງການ, ແລ້ວຈ່າຍຢາໃໝ່.',
++  ],
++  [
++    'The dispense to {0} is cancelled and its medicines go back into stock. This cannot be undone.',
++    'ການຈ່າຍຢາໃຫ້ {0} ຖືກຍົກເລີກ ແລະ ຢາຂອງມັນກັບຄືນເຂົ້າສະຕ໋ອກ. ອັນນີ້ຍົກເລີກຄືນບໍ່ໄດ້.',
++  ],
++  ['Stock & order ({0})', 'ສະຕ໋ອກ ແລະ ໃບສັ່ງຊື້ ({0})'],
++  ['✓ Dispensed {0}', '✓ ຈ່າຍຢາແລ້ວ {0}'],
++  ['Cancelled {0} (dispensed {1})', 'ຍົກເລີກ {0} (ຈ່າຍຢາ {1})'],
++  ['Dispensed {0}', 'ຈ່າຍຢາ {0}'],
++  ['Editing the {0} dispense', 'ກຳລັງແກ້ໄຂການຈ່າຍຢາເວລາ {0}'],
++  ['For: {0}', 'ໃຫ້: {0}'],
++  ['New dispense for {0}', 'ຈ່າຍຢາໃໝ່ໃຫ້ {0}'],
++  ['Low: {0}', 'ໃກ້ໝົດ: {0}'],
++  ['{0} left', 'ເຫຼືອ {0}'],
++  ['Enter an amount of {0}', 'ໃສ່ຈຳນວນ {0}'],
++  ['See all {0}', 'ເບິ່ງທັງໝົດ {0}'],
++  ['{0} dispenses', 'ຈ່າຍຢາ {0} ຄັ້ງ'],
++  ['{0} missing', 'ຂາດ {0}'],
++  ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
++  ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
++  ['{0} differences still need a reason.', 'ຍັງມີ {0} ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.'],
++  ['Step {0}', 'ຂັ້ນຕອນ {0}'],
++  ['{0} more went out than the records allowed.', 'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}.'],
++  ['{0} more went out than the records allowed, at {1}.', 'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}, ເວລາ {1}.'],
++  ['Overdrawn by {0}.', 'ເກີນ {0}.'],
++  ['Only {0} left — under two full courses.', 'ເຫຼືອພຽງ {0} — ບໍ່ເຖິງສອງຊຸດການປິ່ນປົວ.'],
++  ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
++  ['Needs {0}', 'ຕ້ອງການ {0}'],
++  ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
++  ['{0} short', 'ຂາດ {0}'],
++  ['Pin {0}: {1}', 'ໝຸດ {0}: {1}'],
++  ['{0} rows', '{0} ແຖວ'],
++  ['{0} in stock', '{0} ໃນສະຕ໋ອກ'],
++  ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
++  ['{0} minutes', '{0} ນາທີ'],
++  ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
++];
++
++/** Month and weekday names, as the dates show them ("Thu 11 Dec"). */
++export const DATE_WORDS: Record<string, string> = {
++  Jan: 'ມ.ກ.', Feb: 'ກ.ພ.', Mar: 'ມ.ນ.', Apr: 'ມ.ສ.', May: 'ພ.ພ.', Jun: 'ມິ.ຖ.',
++  Jul: 'ກ.ລ.', Aug: 'ສ.ຫ.', Sep: 'ກ.ຍ.', Sept: 'ກ.ຍ.', Oct: 'ຕ.ລ.', Nov: 'ພ.ຈ.', Dec: 'ທ.ວ.',
++  Mon: 'ຈັນ', Tue: 'ອັງຄານ', Wed: 'ພຸດ', Thu: 'ພະຫັດ', Fri: 'ສຸກ', Sat: 'ເສົາ', Sun: 'ອາທິດ',
++};
++
++/** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
++export const UNITS: Record<string, string> = {
++  tablet: 'ເມັດ',
++  tablets: 'ເມັດ',
++  capsule: 'ແຄບຊູນ',
++  capsules: 'ແຄບຊູນ',
++  sachet: 'ຊອງ',
++  sachets: 'ຊອງ',
++  bottle: 'ຂວດ',
++  bottles: 'ຂວດ',
++  tube: 'ຫຼອດ',
++  tubes: 'ຫຼອດ',
++  inhaler: 'ຢາພົ່ນ',
++  inhalers: 'ຢາພົ່ນ',
++  dose: 'ໂດສ',
++  doses: 'ໂດສ',
++  unit: 'ຫົວໜ່ວຍ',
++  units: 'ຫົວໜ່ວຍ',
++  pack: 'ແພັກ',
++  packs: 'ແພັກ',
++  box: 'ກັບ',
++  boxes: 'ກັບ',
++  person: 'ຄົນ',
++  people: 'ຄົນ',
++  patient: 'ຄົນເຈັບ',
++  patients: 'ຄົນເຈັບ',
++  match: 'ລາຍການທີ່ກົງກັນ',
++  matches: 'ລາຍການທີ່ກົງກັນ',
++  row: 'ແຖວ',
++  rows: 'ແຖວ',
++  medicine: 'ລາຍການຢາ',
++  medicines: 'ລາຍການຢາ',
++};
+diff --git a/frontend/src/prototypes/lao/laoTranslate.ts b/frontend/src/prototypes/lao/laoTranslate.ts
+new file mode 100644
+index 0000000..30c4998
+--- /dev/null
++++ b/frontend/src/prototypes/lao/laoTranslate.ts
+@@ -0,0 +1,177 @@
++import { DATE_WORDS, EXACT, PATTERNS, UNITS } from './laoDictionary';
++
++/*
++ * louisatest: shows the HC dispensing prototype in Lao.
++ *
++ * The prototype's English is written into its markup, not through t() keys,
++ * so rather than rewrite ~19,000 lines this watches the page and swaps each
++ * piece of text the dictionary knows for its Lao, as it appears or changes.
++ * The English is remembered per text node, so switching back restores it.
++ * Text the user types (inputs, textareas) is never touched.
++ */
++
++const normalise = (text: string) => text.replace(/\s+/g, ' ').trim();
++const escape = (text: string) => text.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
++
++const compiled = PATTERNS.map(([english, lao]) => ({
++  regex: new RegExp(
++    '^' + escape(english).replace(/\\?\{(\d+)\\?\}/g, '(.+?)') + '$'
++  ),
++  slots: [...english.matchAll(/\{(\d+)\}/g)].map(m => Number(m[1])),
++  lao,
++  // The most literal text first, so a specific pattern beats a loose one.
++  weight: english.replace(/\{\d+\}/g, '').length,
++})).sort((a, b) => b.weight - a.weight);
++
++const hasLatin = /[A-Za-z]/;
++
++/** The Lao for one piece of text, or undefined when there is none. */
++export const toLao = (text: string): string | undefined => {
++  const plain = normalise(text);
++  if (!plain || !hasLatin.test(plain)) return undefined;
++  const exact = EXACT[plain];
++  if (exact !== undefined) return exact;
++  // "20 tablets", "3 people"
++  const counted = /^([\d.,]+)\s+([A-Za-z]+)$/.exec(plain);
++  if (counted && UNITS[counted[2].toLowerCase()])
++    return `${counted[1]} ${UNITS[counted[2].toLowerCase()]}`;
++  const unit = UNITS[plain];
++  if (unit) return unit;
++  // A date: "11 Dec", "Thu 11 Dec 2026" — only when nothing else is English.
++  const dated = plain.replace(/\b[A-Z][a-z]{2,3}\b\.?/g, word =>
++    DATE_WORDS[word.replace('.', '')] ?? word
++  );
++  if (dated !== plain && !hasLatin.test(dated)) return dated;
++  for (const pattern of compiled) {
++    const match = pattern.regex.exec(plain);
++    if (!match) continue;
++    return pattern.lao.replace(/\{(\d+)\}/g, (_, n: string) => {
++      const part = match[pattern.slots.indexOf(Number(n)) + 1] ?? '';
++      return toLao(part) ?? part;
++    });
++  }
++  return undefined;
++};
++
++/** Keeps the spaces around the text, which separate it from its neighbours. */
++const wrap = (original: string, lao: string) =>
++  (original.match(/^\s*/)?.[0] ?? '') + lao + (original.match(/\s*$/)?.[0] ?? '');
++
++const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];
++const SKIP = 'script, style, textarea, [contenteditable="true"], [data-no-translate]';
++
++const englishOf = new WeakMap<Text, string>();
++const shownOf = new WeakMap<Text, string>();
++const attrEnglish = new WeakMap<Element, Record<string, string>>();
++const attrShown = new WeakMap<Element, Record<string, string>>();
++
++let active = false;
++/** Text seen in Lao mode with no translation, for checking coverage. */
++export const missing = new Set<string>();
++
++const translateText = (node: Text) => {
++  const current = node.data;
++  if (shownOf.get(node) === current) return;
++  if (node.parentElement?.closest(SKIP)) return;
++  const lao = toLao(current);
++  if (lao === undefined) {
++    const plain = normalise(current);
++    if (plain && hasLatin.test(plain)) missing.add(plain);
++    return;
++  }
++  const shown = wrap(current, lao);
++  englishOf.set(node, current);
++  shownOf.set(node, shown);
++  node.data = shown;
++};
++
++const translateAttribute = (element: Element, name: string) => {
++  const current = element.getAttribute(name);
++  if (current === null) return;
++  const shown = attrShown.get(element) ?? {};
++  if (shown[name] === current) return;
++  const lao = toLao(current);
++  if (lao === undefined) return;
++  const english = attrEnglish.get(element) ?? {};
++  english[name] = current;
++  shown[name] = lao;
++  attrEnglish.set(element, english);
++  attrShown.set(element, shown);
++  element.setAttribute(name, lao);
++};
++
++const translateTree = (root: Node) => {
++  if (root.nodeType === Node.TEXT_NODE) {
++    translateText(root as Text);
++    return;
++  }
++  if (!(root instanceof Element)) return;
++  const walker = document.createTreeWalker(
++    root,
++    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
++  );
++  for (let node: Node | null = root; node; node = walker.nextNode()) {
++    if (node.nodeType === Node.TEXT_NODE) translateText(node as Text);
++    else
++      for (const name of ATTRIBUTES)
++        if ((node as Element).hasAttribute(name))
++          translateAttribute(node as Element, name);
++  }
++};
++
++const restoreTree = (root: Element) => {
++  const walker = document.createTreeWalker(
++    root,
++    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT
++  );
++  for (let node: Node | null = root; node; node = walker.nextNode()) {
++    if (node.nodeType === Node.TEXT_NODE) {
++      const text = node as Text;
++      if (shownOf.get(text) === text.data) text.data = englishOf.get(text)!;
++      shownOf.delete(text);
++    } else {
++      const element = node as Element;
++      const shown = attrShown.get(element);
++      const english = attrEnglish.get(element);
++      if (!shown || !english) continue;
++      for (const name of Object.keys(shown))
++        if (element.getAttribute(name) === shown[name])
++          element.setAttribute(name, english[name]);
++      attrShown.delete(element);
++    }
++  }
++};
++
++const observer = new MutationObserver(mutations => {
++  if (!active) return;
++  for (const mutation of mutations) {
++    if (mutation.type === 'characterData')
++      translateText(mutation.target as Text);
++    else if (mutation.type === 'attributes')
++      translateAttribute(mutation.target as Element, mutation.attributeName!);
++    else mutation.addedNodes.forEach(translateTree);
++  }
++});
++
++/** Turn Lao on or off for the whole page. */
++export const setLao = (on: boolean) => {
++  if (on === active) return;
++  active = on;
++  document.documentElement.lang = on ? 'lo' : 'en';
++  if (on) {
++    translateTree(document.body);
++    observer.observe(document.body, {
++      subtree: true,
++      childList: true,
++      characterData: true,
++      attributes: true,
++      attributeFilter: ATTRIBUTES,
++    });
++  } else {
++    observer.disconnect();
++    restoreTree(document.body);
++  }
++};
++
++// For checking coverage from the browser console: [...laoMissing].
++(window as unknown as { laoMissing: Set<string> }).laoMissing = missing;
+diff --git a/frontend/src/prototypes/pins.module.css b/frontend/src/prototypes/pins.module.css
+index 3237cc5..fdeae1c 100644
+--- a/frontend/src/prototypes/pins.module.css
++++ b/frontend/src/prototypes/pins.module.css
+@@ -149,3 +149,9 @@
+   align-items: center;
+   gap: var(--space-1);
+ }
++
++/* louisatest: disabled controls take no clicks, so in comment mode clicks
++   fall through them to their container and pins.tsx finds them by position. */
++:global(html[data-commenting]) :global(:disabled) {
++  pointer-events: none;
++}
+diff --git a/frontend/src/prototypes/pins.tsx b/frontend/src/prototypes/pins.tsx
+index 562a974..d830ef1 100644
+--- a/frontend/src/prototypes/pins.tsx
++++ b/frontend/src/prototypes/pins.tsx
+@@ -96,6 +96,17 @@ const MEANINGFUL =
+ 
+ const anchorFor = (target: Element) => target.closest(MEANINGFUL) ?? target;
+ 
++/* louisatest: a disabled button (Export/Print before anything is dispensed)
++   gets no clicks at all, so comment mode lets clicks fall through it (CSS,
++   html[data-commenting]) and finds it again here by position. */
++const underPoint = (target: Element, x: number, y: number) => {
++  for (const el of target.querySelectorAll(':disabled')) {
++    const r = el.getBoundingClientRect();
++    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el;
++  }
++  return target;
++};
++
+ const squash = (text: string | null | undefined) => {
+   const flat = (text ?? '').replace(/\s+/g, ' ').trim();
+   return flat.length > 40 ? `${flat.slice(0, 39)}…` : flat;
+@@ -320,8 +331,19 @@ export const PinLayer = (props: {
+     onCleanup(() => cancelAnimationFrame(id));
+   });
+ 
++  // What is typed in the open note, so clicking somewhere else keeps it.
++  let typed = '';
++  const keepTyped = () => {
++    const text = typed;
++    typed = '';
++    if (draft() && text.trim()) void saveDraft(text);
++    const open = openId();
++    if (open && text.trim()) updateNote(open, text.trim());
++  };
++
+   const place = (e: MouseEvent) => {
+-    const target = e.target as Element;
++    keepTyped();
++    const target = underPoint(e.target as Element, e.clientX, e.clientY);
+     const anchor = anchorFor(target);
+     const r = anchor.getBoundingClientRect();
+     setOpenId(undefined);
+@@ -364,7 +386,7 @@ export const PinLayer = (props: {
+ 
+   const hover = (e: PointerEvent) => {
+     if (!commenting()) return;
+-    const target = e.target as Element;
++    const target = underPoint(e.target as Element, e.clientX, e.clientY);
+     setHovered(isOurs(target) ? undefined : anchorFor(target));
+   };
+   window.addEventListener('pointermove', hover, true);
+@@ -379,8 +401,10 @@ export const PinLayer = (props: {
+       // Ahead of any dialog's own Escape, which would close it underneath us.
+       e.preventDefault();
+       e.stopImmediatePropagation();
+-      if (draft() || openId()) closeBubble();
+-      else setCommenting(false);
++      if (draft() || openId()) {
++        keepTyped();
++        closeBubble();
++      } else setCommenting(false);
+       return;
+     }
+     // C outside a text field; Alt+Shift+C anywhere — a prototype's dialog
+@@ -442,11 +466,14 @@ export const PinLayer = (props: {
+             note={note}
+             open={openId() === note.id}
+             onOpen={() => {
++              keepTyped();
+               setDraft(undefined);
+               setOpenId(openId() === note.id ? undefined : note.id);
+             }}
++            onType={text => (typed = text)}
+             onSave={text => {
+-              updateNote(note.id, text);
++              typed = '';
++              if (text.trim()) updateNote(note.id, text.trim());
+               setOpenId(undefined);
+             }}
+             onDelete={() => {
+@@ -476,8 +503,16 @@ export const PinLayer = (props: {
+                   label={d().pin.label}
+                   text=""
+                   shot={d().shot()}
+-                  onSave={text => void saveDraft(text)}
+-                  onCancel={() => setDraft(undefined)}
++                  onType={text => (typed = text)}
++                  onSave={text => {
++                    typed = '';
++                    if (text.trim()) void saveDraft(text);
++                    else setDraft(undefined);
++                  }}
++                  onCancel={() => {
++                    typed = '';
++                    setDraft(undefined);
++                  }}
+                 />
+               </>
+             )}
+@@ -505,7 +540,8 @@ export const PinLayer = (props: {
+                 still starts comment mode there; this strip then shows. */}
+             <Show when={commenting()}>
+               <div class={styles.hint} {...{ [UI]: '' }} role="status">
+-                Comment mode: click anything to pin a note to it.
++                Comment mode: click anywhere and type. Enter saves; clicking
++                somewhere else saves too.
+                 <button
+                   type="button"
+                   class={styles.hintDone}
+@@ -586,6 +622,7 @@ const Marker = (props: {
+   note: FeedbackNote;
+   open: boolean;
+   onOpen: () => void;
++  onType: (text: string) => void;
+   onSave: (text: string) => void;
+   onDelete: () => void;
+   onCancel: () => void;
+@@ -621,6 +658,7 @@ const Marker = (props: {
+               label={props.note.pin!.label}
+               text={props.note.text}
+               shot={shot()}
++              onType={text => props.onType(text)}
+               onSave={text => props.onSave(text)}
+               onDelete={() => props.onDelete()}
+               onCancel={() => props.onCancel()}
+@@ -640,6 +678,7 @@ const Bubble = (props: {
+   label: string;
+   text: string;
+   shot?: string;
++  onType: (text: string) => void;
+   onSave: (text: string) => void;
+   onDelete?: () => void;
+   onCancel: () => void;
+@@ -683,10 +722,14 @@ const Bubble = (props: {
+         rows={3}
+         aria-label="Your note"
+         value={text()}
+-        onInput={e => setText(e.currentTarget.value)}
++        onInput={e => {
++          setText(e.currentTarget.value);
++          props.onType(e.currentTarget.value);
++        }}
+         onKeyDown={e => {
+-          // Cmd/Ctrl+Enter saves, as in Figma; plain Enter is a new line.
+-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
++          // louisatest: Enter saves, like a chat message; Shift+Enter is a
++          // new line.
++          if (e.key === 'Enter' && !e.shiftKey) {
+             e.preventDefault();
+             props.onSave(text());
+           }
+@@ -706,16 +749,12 @@ const Bubble = (props: {
+         <span class={styles.bubbleSpacer} />
+         <Button
+           size="small"
+-          variant="secondary"
++          variant="ghost"
+           onClick={() => props.onCancel()}
+         >
+           Cancel
+         </Button>
+-        <Button
+-          size="small"
+-          disabled={!text().trim()}
+-          onClick={() => props.onSave(text())}
+-        >
++        <Button size="small" onClick={() => props.onSave(text())}>
+           Save
+         </Button>
+       </div>
+diff --git a/frontend/src/prototypes/who.tsx b/frontend/src/prototypes/who.tsx
+index 9a458f9..78e8f35 100644
+--- a/frontend/src/prototypes/who.tsx
++++ b/frontend/src/prototypes/who.tsx
+@@ -58,6 +58,10 @@ let then: (() => void) | undefined;
+ 
+ /** Runs `next` once there is a name or the tester has skipped giving one. */
+ export const withName = (next: () => void) => {
++  // louisatest: never ask first — commenting starts at once. The name can
++  // still be given from Feedback (From: … Change).
++  return next();
++  // eslint-disable-next-line no-unreachable
+   if (asked) return next();
+   then = next;
+   setAsking(true);
+diff --git a/frontend/src/ui/layout/AppShell/AppShell.tsx b/frontend/src/ui/layout/AppShell/AppShell.tsx
+index 72ea325..5ecb0b0 100644
+--- a/frontend/src/ui/layout/AppShell/AppShell.tsx
++++ b/frontend/src/ui/layout/AppShell/AppShell.tsx
+@@ -11,6 +11,7 @@ import { useIsNavOverlay, useIsRailWide } from '../../utils/createMediaQuery';
+ import { createAction } from '../../utils/keyActions';
+ import { MenuBar, type MenuBarState } from './MenuBar';
+ import { SyncStatus } from './SyncStatus';
++import { LanguageSelector } from './LanguageSelector';
+ import { UserMenu, type UserMenuAction } from './UserMenu';
+ import {
+   ShellNavContext,
+@@ -113,6 +114,13 @@ export interface AppShellProps {
+    * else, or unset, leaves the default. A DATA colour, not a theme value.
+    */
+   footerColour?: string;
++  /** louisatest: a language menu in the bottom bar, beside the user, as in
++   *  the Open mSupply versions the Laos sites run. Absent: no menu. */
++  languageSelector?: {
++    language: string;
++    options?: { value: string; label: string }[];
++    onSelect: (value: string) => void;
++  };
+   /** On a central server the bottom bar is brand orange; otherwise neutral.
+    *  From the isCentralServer global, queried unauthenticated at startup. */
+   isCentralServer?: boolean;
+@@ -359,6 +367,19 @@ export const AppShell = (props: AppShellProps) => {
+                     actions={props.userMenuActions}
+                     onLogout={props.onLogout}
+                   />
++                  <Show when={props.languageSelector}>
++                    {selector => (
++                      <>
++                        <span class={styles.footerDivider} aria-hidden="true" />
++                        <LanguageSelector
++                          language={selector().language}
++                          options={selector().options}
++                          onSelect={selector().onSelect}
++                          testId="footer-language-selector"
++                        />
++                      </>
++                    )}
++                  </Show>
+                   <span class={styles.footerSpacer} aria-hidden="true" />
+                   {/* Central-server marker: only on a central server.
+                     Immediately before the sync cell — both describe the SITE
+diff --git a/frontend/src/ui/layout/AppShell/LanguageSelector.tsx b/frontend/src/ui/layout/AppShell/LanguageSelector.tsx
+index 66c56ba..e11d30e 100644
+--- a/frontend/src/ui/layout/AppShell/LanguageSelector.tsx
++++ b/frontend/src/ui/layout/AppShell/LanguageSelector.tsx
+@@ -19,13 +19,17 @@ interface LanguageSelectorProps {
+    * always-present footer selector. Left unset elsewhere.
+    */
+   testId?: string;
++  /** Only these languages, when set (louisatest offers English and Lao). */
++  options?: { value: string; label: string }[];
+ }
+ 
+ // The options come from the intl module's single source of truth
+ // (SUPPORTED_LOCALES) — the only locales with a dictionary that changeLanguage
+ // will actually switch to. Offering more here silently no-ops on select.
+-const labelFor = (value: string) =>
+-  languageOptions.find(o => o.value === value)?.label ?? value;
++const labelFor = (
++  value: string,
++  options: { value: string; label: string }[] = languageOptions
++) => options.find(o => o.value === value)?.label ?? value;
+ 
+ /*
+  * Footer language selector. Kobalte DropdownMenu (headless) gives us the
+@@ -43,12 +47,14 @@ export const LanguageSelector = (props: LanguageSelectorProps) => (
+       data-testid={props.testId}
+     >
+       <TranslateIcon class={styles.icon} />
+-      <span class={styles.triggerText}>{labelFor(props.language)}</span>
++      <span class={styles.triggerText}>
++        {labelFor(props.language, props.options)}
++      </span>
+     </DropdownMenu.Trigger>
+     <DropdownMenu.Portal>
+       <DropdownMenu.Content class={styles.content}>
+         <div class={styles.heading}>{t('select-language')}</div>
+-        <For each={languageOptions}>
++        <For each={props.options ?? languageOptions}>
+           {option => (
+             <DropdownMenu.Item
+               class={styles.item}
+@@ -63,7 +69,12 @@ export const LanguageSelector = (props: LanguageSelectorProps) => (
+               onSelect={() => props.onSelect(option.value)}
+             >
+               <span class={styles.itemLabel}>{option.label}</span>
+-              <Show when={LOCALE_META[option.value].dir === 'rtl'}>
++              <Show
++                when={
++                  LOCALE_META[option.value as keyof typeof LOCALE_META]
++                    ?.dir === 'rtl'
++                }
++              >
+                 <span class={styles.rtlTag}>{t('label.rtl')}</span>
+               </Show>
+             </DropdownMenu.Item>
 -- 
 2.39.2 (Apple Git-143)
 
