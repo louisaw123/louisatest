@@ -1,0 +1,4913 @@
+diff --git a/frontend/prototypes.html b/frontend/prototypes.html
+index 754fea1..3575990 100644
+--- a/frontend/prototypes.html
++++ b/frontend/prototypes.html
+@@ -9,7 +9,7 @@
+     <meta charset="UTF-8" />
+     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+-    <title>louisatest – Laos HC Dispensing</title>
++    <title>V2 – Laos HC Dispensing</title>
+     <script>
+       // Apply the persisted theme before first paint so a dark-theme user
+       // never sees a flash of light (key shared with ThemeToggle).
+diff --git a/frontend/src/prototypes/demoShell.ts b/frontend/src/prototypes/demoShell.ts
+index 028eb09..3956f0e 100644
+--- a/frontend/src/prototypes/demoShell.ts
++++ b/frontend/src/prototypes/demoShell.ts
+@@ -1,6 +1,6 @@
+ import { createSignal, onCleanup } from 'solid-js';
+ import { lowerNav, upperNav } from '../ui/layout/AppShell/navModel';
+-import type { NavLeaf } from '../ui/layout/AppShell/navModel';
++import type { NavItem, NavLeaf } from '../ui/layout/AppShell/navModel';
+ 
+ /*
+  * The demo chrome every prototype sits in: the app's OWN menu (navModel's
+@@ -33,18 +33,32 @@ const PROPOSED_LEAVES: Record<string, NavLeaf[]> = {
+   ],
+ };
+ 
+-const withProposed = upperNav.map(item => {
+-  const extra = PROPOSED_LEAVES[item.id];
+-  if (!extra || !item.children) return item;
+-  const at = item.children.findIndex(
+-    c => c.id === 'replenishment/purchase-order'
+-  );
+-  const children = [...item.children];
++/* This demo is only the health-centre counter, so the menu keeps just
++   that: every group that pops out goes except Dispensary, and Dispensary
++   loses Prescriptions and Encounters. Plain entries (Home, Reports,
++   Settings, Help) stay (Louisa, 2026-12-13). */
++const KEPT_GROUPS = new Set(['dispensary']);
++const HIDDEN_LEAVES = new Set([
++  'dispensary/prescription-request',
++  'dispensary/encounter',
++]);
++const keepItem = (item: NavItem) => !item.children || KEPT_GROUPS.has(item.id);
++
++const withProposed = upperNav.filter(keepItem).map(item => {
++  const extra = PROPOSED_LEAVES[item.id] ?? [];
++  if (!item.children) return item;
++  const kept = item.children.filter(c => !HIDDEN_LEAVES.has(c.id));
++  if (!extra.length && kept.length === item.children.length) return item;
++  const at = kept.findIndex(c => c.id === 'replenishment/purchase-order');
++  const children = [...kept];
+   children.splice(Math.max(0, at), 0, ...extra);
+   return { ...item, children };
+ });
+ 
+-export const DEMO_NAV = { upper: withProposed, lower: lowerNav };
++export const DEMO_NAV = {
++  upper: withProposed,
++  lower: lowerNav.filter(keepItem),
++};
+ 
+ export const DEMO_IDENTITY = {
+   storeName: 'Kanyama Health Centre',
+diff --git a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
+index 1c29d59..1c232d9 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
++++ b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
+@@ -32,6 +32,7 @@ import { Text } from '../../ui/elements/typography/Text';
+ import { createFocusTarget } from '../../ui/utils/createFocusTarget';
+ import {
+   ArrowRightIcon,
++  EditIcon,
+   PlusCircleIcon,
+   ReloadIcon,
+   SaveIcon,
+@@ -164,6 +165,12 @@ export interface CreatePatientDialogProps {
+    * used, and so where the caller lands the user.
+    */
+   onCreated: (patient: DemoPatient, startDispensing: boolean) => void;
++  /**
++   * counter-v2: EDIT this patient instead — the same form, filled in with
++   * them, titled Edit patient, one Save. No duplicate check: they are the
++   * patient already. onCreated returns them changed, with the same id.
++   */
++  editing?: DemoPatient;
+ }
+ 
+ /*
+@@ -254,7 +261,15 @@ export const CreatePatientDialog: Component<
+    * the prototype's open questions).
+    */
+   const validation = createFormValidation(() =>
+-    patientFieldErrors(draft, codeTaken(draft.code, POPULATION))
++    patientFieldErrors(
++      draft,
++      codeTaken(
++        draft.code,
++        props.editing
++          ? POPULATION.filter(p => p.id !== props.editing!.id)
++          : POPULATION
++      )
++    )
+   );
+ 
+   /*
+@@ -265,6 +280,28 @@ export const CreatePatientDialog: Component<
+    */
+   createEffect(() => {
+     if (!props.open) return;
++    const editing = props.editing;
++    if (editing) {
++      setDraft({
++        ...emptyDraft(),
++        code: editing.code,
++        code2: editing.code2 ?? '',
++        firstName: editing.firstName ?? '',
++        lastName: editing.lastName ?? '',
++        gender: editing.gender,
++        dateOfBirth: editing.dateOfBirth,
++        address1: editing.address1 ?? '',
++        phone: editing.phone ?? '',
++        isDeceased: editing.isDeceased,
++      });
++      validation.reset();
++      untrack(() => {
++        resetOtherSites();
++        setDuplicates(undefined);
++        setOtherYear([]);
++      });
++      return;
++    }
+     setDraft({
+       ...emptyDraft(),
+       // Filled in on open, still editable: no Generate press needed, and a
+@@ -320,6 +357,7 @@ export const CreatePatientDialog: Component<
+   const [duplicates, setDuplicates] = createSignal<DemoPatient[]>();
+   const [otherYear, setOtherYear] = createSignal<DemoPatient[]>([]);
+   const checkDuplicates = () => {
++    if (props.editing) return;
+     const names = {
+       firstName: draft.firstName,
+       lastName: draft.lastName,
+@@ -394,7 +432,7 @@ export const CreatePatientDialog: Component<
+     setSaving(false);
+     props.onCreated(
+       {
+-        id: `new-${draft.code}`,
++        id: props.editing?.id ?? `new-${draft.code}`,
+         code: draft.code,
+         code2: draft.code2.trim() || null,
+         name: `${draft.lastName}, ${draft.firstName}`,
+@@ -405,7 +443,7 @@ export const CreatePatientDialog: Component<
+         isDeceased: draft.isDeceased,
+         address1: draft.address1,
+         phone: draft.phone,
+-        lastDispensed: null,
++        lastDispensed: props.editing?.lastDispensed ?? null,
+       },
+       startDispensing
+     );
+@@ -418,8 +456,8 @@ export const CreatePatientDialog: Component<
+     <Dialog
+       open={props.open}
+       onClose={props.onClose}
+-      title={t('label.new-patient')}
+-      icon={<PlusCircleIcon />}
++      title={props.editing ? 'Edit patient' : t('label.new-patient')}
++      icon={props.editing ? <EditIcon /> : <PlusCircleIcon />}
+       testId="create-patient-dialog"
+       {...(props.matchPicker
+         ? { size: 'large' as const, widthRem: 78 }
+@@ -455,7 +493,7 @@ export const CreatePatientDialog: Component<
+           {/* A deceased patient is saved, never dispensed to — so from
+               dispensing, ticking Deceased turns the confirm into Save. */}
+           <Show
+-            when={props.forDispensing && !draft.isDeceased}
++            when={props.forDispensing && !props.editing && !draft.isDeceased}
+             fallback={
+               <Button
+                 icon={<SaveIcon />}
+diff --git a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
+index 5d3364a..adef5b9 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
++++ b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
+@@ -53,8 +53,14 @@ import {
+   isReadOnly,
+   prescriptionDateOf,
+   statusColour,
+-  statusLabel,
++  statusLabel as appStatusLabel,
+ } from '../../sections/prescriptions/prescriptionStatus';
++
++/* counter-v2: a counter visit is saved as Picked; at the counter that means
++   the medicines were handed over, so the list says Dispensed. */
++const statusLabel = (status: Parameters<typeof appStatusLabel>[0]) =>
++  status === 'PICKED' ? 'Dispensed' : appStatusLabel(status);
++
+ import {
+   filterFields,
+   type PrescriptionFilter,
+diff --git a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
+index 9dace6e..1b0bcb7 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
++++ b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
+@@ -30,18 +30,18 @@ export interface DemoItem {
+ 
+ // prettier-ignore
+ export const DEMO_ITEMS: DemoItem[] = [
+-  { id: 'i-amox', code: 'AMX500', name: 'Amoxicillin 500mg capsules', unitName: 'Capsule', packSize: 100, price: 0.12, cost: 0.08, stockOnHand: 1240 },
+-  { id: 'i-para', code: 'PCM500', name: 'Paracetamol 500mg tablets', unitName: 'Tablet', packSize: 1000, price: 0.03, cost: 0.01, stockOnHand: 4800 },
+-  { id: 'i-ibu', code: 'IBU400', name: 'Ibuprofen 400mg tablets', unitName: 'Tablet', packSize: 100, price: 0.05, cost: 0.03, stockOnHand: 900 },
+-  { id: 'i-metf', code: 'MET500', name: 'Metformin 500mg tablets', unitName: 'Tablet', packSize: 100, price: 0.06, cost: 0.04, stockOnHand: 2100 },
+-  { id: 'i-aml', code: 'AML5', name: 'Amlodipine 5mg tablets', unitName: 'Tablet', packSize: 30, price: 0.09, cost: 0.05, stockOnHand: 870 },
+-  { id: 'i-ors', code: 'ORS1', name: 'Oral rehydration salts sachet', unitName: 'Sachet', packSize: 50, price: 0.2, cost: 0.12, stockOnHand: 395 },
+-  { id: 'i-zinc', code: 'ZNC20', name: 'Zinc sulfate 20mg dispersible tablets', unitName: 'Tablet', packSize: 100, price: 0.04, cost: 0.02, stockOnHand: 158 },
+-  { id: 'i-cotri', code: 'CTX480', name: 'Co-trimoxazole 480mg tablets', unitName: 'Tablet', packSize: 1000, price: 0.02, cost: 0.01, stockOnHand: 1466 },
+-  { id: 'i-fefol', code: 'FEF60', name: 'Ferrous sulfate + folic acid tablets', unitName: 'Tablet', packSize: 1000, price: 0.02, cost: 0.01, stockOnHand: 3200 },
+-  { id: 'i-salb', code: 'SAL100', name: 'Salbutamol 100mcg inhaler', unitName: 'Inhaler', packSize: 1, price: 2.4, cost: 1.6, stockOnHand: 16 },
+-  { id: 'i-artl', code: 'AL20', name: 'Artemether + lumefantrine 20/120mg tablets', unitName: 'Tablet', packSize: 24, price: 0.15, cost: 0.1, stockOnHand: 28 },
+-  { id: 'i-tdf', code: 'TLD', name: 'Tenofovir + lamivudine + dolutegravir tablets', unitName: 'Tablet', packSize: 30, price: 0.18, cost: 0.12, stockOnHand: 540 },
++  { id: 'i-amox', code: '09Bb0104', name: 'Amoxicillin capsule 500mg', unitName: 'Capsule', packSize: 100, price: 0.12, cost: 0.08, stockOnHand: 1240 },
++  { id: 'i-para', code: '03Aa0212', name: 'Paracetamol tablet 500mg', unitName: 'Tablet', packSize: 1000, price: 0.03, cost: 0.01, stockOnHand: 4800 },
++  { id: 'i-ibu', code: '03Ab0702', name: 'Ibuprofen tablet 400mg', unitName: 'Tablet', packSize: 100, price: 0.05, cost: 0.03, stockOnHand: 900 },
++  { id: 'i-metf', code: '19Ga0800', name: 'Metformine HCl tablet 500mg', unitName: 'Tablet', packSize: 100, price: 0.06, cost: 0.04, stockOnHand: 2100 },
++  { id: 'i-aml', code: '14Ca0100', name: 'Amlodipine tablet 5mg', unitName: 'Tablet', packSize: 30, price: 0.09, cost: 0.05, stockOnHand: 870 },
++  { id: 'i-ors', code: '25Ab0600', name: 'Oral Rehydration Salt 27.9g', unitName: 'Sachet', packSize: 50, price: 0.2, cost: 0.12, stockOnHand: 395 },
++  { id: 'i-zinc', code: '26Ea0400', name: 'Zinc Sulfate tablet 20mg', unitName: 'Tablet', packSize: 100, price: 0.04, cost: 0.02, stockOnHand: 158 },
++  { id: 'i-cotri', code: '09Bf0101', name: 'Co-Trimoxazole tablet 480mg', unitName: 'Tablet', packSize: 1000, price: 0.02, cost: 0.01, stockOnHand: 1466 },
++  { id: 'i-fefol', code: '12Ab0101', name: 'Ferrous sulfate 200mg (65mg Ferrous iron)+Folic acid 0.4mg (Daily)', unitName: 'Tablet', packSize: 1000, price: 0.02, cost: 0.01, stockOnHand: 3200 },
++  { id: 'i-salb', code: '24Aa0403', name: 'Salbutamol tablet 2mg, Bl/10tab', unitName: 'Tablet', packSize: 10, price: 0.02, cost: 0.01, stockOnHand: 16 },
++  { id: 'i-artl', code: '09Fb0103', name: 'Artemether/Lumefantrine tablet 20/120mg, Bl/6x4', unitName: 'Tablet', packSize: 24, price: 0.15, cost: 0.1, stockOnHand: 28 },
++  { id: 'i-tdf', code: '09Bg0100', name: 'Doxycycline capsule 100mg', unitName: 'Capsule', packSize: 100, price: 0.18, cost: 0.12, stockOnHand: 540 },
+ ];
+ 
+ export interface DemoLine {
+@@ -81,8 +81,16 @@ export interface DemoPrescription {
+   programId: string | null;
+   diagnosisId: string | null;
+   lines: DemoLine[];
++  /** counter-v2: health-centre visits only. The patient type sets the admin
++   *  fee, kept here in kip as charged at the time. */
++  care?: 'outpatient' | 'inpatient';
++  adminFee?: number;
+ }
+ 
++/** What a health centre charges per visit, in kip (a district hospital
++ *  charges more: 30,000 / 100,000). */
++export const VISIT_FEE = { outpatient: 10_000, inpatient: 30_000 } as const;
++
+ export const CLINICIANS = [
+   { value: 'c1', label: 'Dr Amina Shah' },
+   { value: 'c2', label: 'Dr Peter Okonjo' },
+@@ -274,6 +282,10 @@ const buildRecords = (): DemoPrescription[] => {
+       diagnosisId: r < 0.5 ? DIAGNOSES[Math.floor(r * 10) % 5]!.id : null,
+       // The newest record has nothing entered yet; every other one has lines.
+       lines: linesFor(key),
++      // About one visit in eight is an admitted patient.
++      care: seed(`${key}-care`) < 0.12 ? 'inpatient' : 'outpatient',
++      adminFee:
++        seed(`${key}-care`) < 0.12 ? VISIT_FEE.inpatient : VISIT_FEE.outpatient,
+     };
+   });
+ };
+@@ -320,6 +332,9 @@ export interface SimpleDispense {
+   cancelled?: boolean;
+   /** When it was dispensed (ISO): today, at the Simple screen's time. */
+   when: string;
++  care?: 'outpatient' | 'inpatient';
++  /** In kip. */
++  adminFee?: number;
+   lines: { name: string; code: string; unit: string; units: number }[];
+ }
+ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
+@@ -352,6 +367,7 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
+       status,
+       cancelledDatetime: dispense.cancelled ? now : null,
+       lines,
++      ...(dispense.care ? { care: dispense.care, adminFee: dispense.adminFee } : {}),
+     });
+     return;
+   }
+@@ -375,6 +391,8 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
+       programId: null,
+       diagnosisId: null,
+       lines,
++      care: dispense.care,
++      adminFee: dispense.adminFee,
+     },
+     ...all,
+   ]);
+diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+index adb67a7..65629cc 100644
+--- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
++++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+@@ -111,6 +111,7 @@ import {
+   type Diagnosis,
+ } from './diagnoses';
+ import { AmountDialog } from './AmountDialog';
++import { CounterScreen } from './CounterScreen';
+ import { Basket } from './Basket';
+ import { scrollToTopOf, StepHeading, StepMarker } from './Steps';
+ import { TodayView } from './TodayView';
+@@ -6735,6 +6736,7 @@ export const HcDispensingPrototype = () => {
+           }
+           listDateRange={listToday() ? todayRange() : undefined}
+           onOpenFromList={
++            // counter-v2: a row opens on the counter screen, to edit.
+             fromHistory()
+               ? id => {
+                   const rx = standardRecordById(id);
+@@ -6756,22 +6758,11 @@ export const HcDispensingPrototype = () => {
+         />
+       }
+     >
+-      <HcDispensingDemo
+-        openOnStart={openFromList()}
+-        storeScreen={storeScreen()}
+-        onStoreScreen={screen => {
+-          setStoreScreen(screen);
+-          writeStoreScreen(screen);
+-        }}
+-        onStandard={carry => {
+-          setCarried(carry);
+-          setOpenFromList(undefined);
+-          setFromHistory(false);
+-          setStartNew(true);
+-          setUiMode('standard');
+-        }}
+-        onAllRecords={only => {
+-          setListToday(only === 'today');
++      {/* counter-v2: the one-page counter screen from the sandbox. */}
++      <CounterScreen
++        editRecord={openFromList()}
++        onRecords={() => {
++          setListToday(false);
+           setCarried({});
+           setOpenFromList(undefined);
+           setFromHistory(true);
+diff --git a/frontend/src/prototypes/hc-dispensing/commonMedicines.ts b/frontend/src/prototypes/hc-dispensing/commonMedicines.ts
+index d55556b..bb1cd95 100644
+--- a/frontend/src/prototypes/hc-dispensing/commonMedicines.ts
++++ b/frontend/src/prototypes/hc-dispensing/commonMedicines.ts
+@@ -47,7 +47,7 @@ export const MAX_COMMON_AMOUNTS = 3;
+  * no-preset tiles the prototype now needs to show, so older saves are left
+  * behind and everyone starts from the current default.
+  */
+-const STORAGE_KEY = 'oms-prototype-hc-dispensing-common-v3';
++const STORAGE_KEY = 'oms-prototype-hc-dispensing-common-v4';
+ 
+ /*
+  * A few common medicines start with NO presets — their amount varies too much
+@@ -55,7 +55,7 @@ const STORAGE_KEY = 'oms-prototype-hc-dispensing-common-v3';
+  * they still go out often enough to belong on the screen. Their tile asks for
+  * the amount instead.
+  */
+-const NO_PRESETS = new Set(['metro', 'alben400', 'ferrous']);
++const NO_PRESETS = new Set(['doxy100', 'alben400', 'ferrous']);
+ 
+ export const defaultCommonMedicines = (): CommonMedicine[] =>
+   QUICK_LIST.map(id => ({
+diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
+index 6f0efc9..23f2f70 100644
+--- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
++++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
+@@ -91,7 +91,11 @@ export interface Pack {
+ }
+ 
+ const box = (size: number): Pack => ({ size, one: 'box', many: 'boxes' });
+-const vial = (size: number): Pack => ({ size, one: 'vial', many: 'vials' });
++const blister = (size: number): Pack => ({
++  size,
++  one: 'blister',
++  many: 'blisters',
++});
+ 
+ /*
+  * The pad's groups, in the order they appear: busiest first, so the tiles a
+@@ -109,75 +113,115 @@ export const MEDICINE_USES = [
+   { id: 'chronic', label: 'Chronic conditions' },
+   { id: 'skin', label: 'Skin and eyes' },
+   { id: 'vitamin', label: 'Vitamins and iron' },
+-  { id: 'vaccine', label: 'Vaccines' },
++  { id: 'stomach', label: 'Stomach' },
++  { id: 'injection', label: 'Injections and IV fluids' },
++  { id: 'test', label: 'Rapid tests' },
++  { id: 'supply', label: 'Medical supplies' },
+ ] as const;
+ 
+ export type MedicineUse = (typeof MEDICINE_USES)[number]['id'];
+ 
++/*
++ * The Lao UAT stock items master list (Laos/UAT/EML), with its real item codes
++ * and names as the catalogue writes them: the name carries the form, the
++ * strength and the pack ("Paracetamol syrup 120mg/5ml, Bot/60ml"), and the
++ * unit the counter counts in sits beside it. Stock figures and prices are
++ * still invented; tests, contraceptives, TB and vitamin A are free at the
++ * point of care.
++ */
+ export const MEDICINES: Medicine[] = [
+-  {
+-    id: 'chlorhex5',
+-    use: 'skin',
+-    code: 'CH0500',
+-    name: 'Chlorhexidine 5% solution',
+-    unit: 'bottle',
+-    unitCost: 30000,
+-    stockOnHand: 18,
+-    commonDoses: [1],
+-    packAmounts: [6, 12],
+-    onPad: true,
+-  },
+-  {
+-    id: 'vitA200',
+-    use: 'vitamin',
+-    code: 'VI0200',
+-    name: 'Vitamin A 200,000 IU',
+-    unit: 'capsule',
+-    unitCost: 600,
+-    stockOnHand: 640,
+-    commonDoses: [1, 2],
+-    packAmounts: [50, 100],
+-    onPad: true,
+-    pack: box(100),
+-  },
+-  /*
+-   * Ten more on the pad, so the grid is the size a real health centre's is —
+-   * twenty-odd things that go out all day. It changes what the pattern has to
+-   * prove: nine tiles fit anywhere, and the argument only becomes interesting
+-   * when the pad has to stay scannable at twenty (hence the alphabetical
+-   * order, and the tile that lost a row).
+-   */
+   {
+     id: 'alben400',
+     use: 'dewormer',
+-    code: 'AL0400',
+-    name: 'Albendazole 400mg',
++    code: '09Aa0102',
++    name: 'Albendazole tablet 400mg, Set/1tab',
+     unit: 'tablet',
+     unitCost: 1100,
+     stockOnHand: 480,
+-    commonDoses: [1, 2],
++    commonDoses: [1],
+     packAmounts: [50, 100],
+     onPad: true,
+-    pack: box(100),
+   },
+   {
+     id: 'amlo5',
+     use: 'chronic',
+-    code: 'AM0050',
+-    name: 'Amlodipine 5mg',
++    code: '14Ca0100',
++    name: 'Amlodipine tablet 5mg',
+     unit: 'tablet',
+     unitCost: 600,
+     stockOnHand: 900,
+     commonDoses: [30, 60],
+     packAmounts: [90, 180],
+     onPad: true,
+-    pack: box(30),
++    pack: box(100),
++  },
++  {
++    id: 'amox500',
++    use: 'antibiotic',
++    code: '09Bb0104',
++    name: 'Amoxicillin capsule 500mg',
++    unit: 'capsule',
++    unitCost: 1900,
++    stockOnHand: 602,
++    commonDoses: [15, 21, 30],
++    packAmounts: [60, 120],
++    onPad: true,
++    pack: box(100),
++  },
++  {
++    id: 'amoxsyr',
++    use: 'antibiotic',
++    code: '09Bb0101',
++    name: 'Amoxicillin powder for suspension 250mg/5ml, Bot/60ml',
++    unit: 'bottle',
++    unitCost: 26000,
++    stockOnHand: 6,
++    commonDoses: [1, 2],
++    packAmounts: [4, 6],
++    onPad: true,
++  },
++  {
++    id: 'coartem',
++    use: 'antimalarial',
++    code: '09Fb0103',
++    name: 'Artemether/Lumefantrine tablet 20/120mg, Bl/6x4',
++    unit: 'tablet',
++    unitCost: 8500,
++    stockOnHand: 34,
++    commonDoses: [6, 12, 24],
++    packAmounts: [24, 48, 96],
++    onPad: true,
++    pack: blister(24),
++  },
++  {
++    id: 'bandage',
++    use: 'supply',
++    code: '04MD46',
++    name: 'Bandage/Rolled Gauze 9cm X 1,5m',
++    unit: 'roll',
++    unitCost: 3000,
++    stockOnHand: 120,
++    commonDoses: [1, 2],
++    packAmounts: [10, 20],
++    onPad: false,
++  },
++  {
++    id: 'ceftri1g',
++    use: 'injection',
++    code: '09Bc0702',
++    name: 'Ceftriaxone 1g Injection Vials',
++    unit: 'vial',
++    unitCost: 15000,
++    stockOnHand: 40,
++    commonDoses: [1, 3],
++    packAmounts: [5, 10],
++    onPad: false,
+   },
+   {
+     id: 'cipro500',
+     use: 'antibiotic',
+-    code: 'CI0500',
+-    name: 'Ciprofloxacin 500mg',
++    code: '09Be0105',
++    name: 'Ciprofloxacin tablet 500mg',
+     unit: 'tablet',
+     unitCost: 2400,
+     stockOnHand: 340,
+@@ -189,21 +233,47 @@ export const MEDICINES: Medicine[] = [
+   {
+     id: 'cotri480',
+     use: 'antibiotic',
+-    code: 'CO0480',
+-    name: 'Cotrimoxazole 480mg',
++    code: '09Bf0101',
++    name: 'Co-Trimoxazole tablet 480mg',
+     unit: 'tablet',
+     unitCost: 900,
+     stockOnHand: 1480,
+     commonDoses: [10, 14, 20],
+     packAmounts: [100, 200],
+     onPad: true,
++    pack: box(1000),
++  },
++  {
++    id: 'condom',
++    use: 'supply',
++    code: '13MD45000',
++    name: 'Condom Orange',
++    unit: 'piece',
++    unitCost: 0,
++    stockOnHand: 500,
++    commonDoses: [10, 20],
++    packAmounts: [50, 100],
++    onPad: false,
++    pack: box(144),
++  },
++  {
++    id: 'doxy100',
++    use: 'antibiotic',
++    code: '09Bg0100',
++    name: 'Doxycycline capsule 100mg',
++    unit: 'capsule',
++    unitCost: 1100,
++    stockOnHand: 300,
++    commonDoses: [14, 20],
++    packAmounts: [42, 84],
++    onPad: true,
+     pack: box(100),
+   },
+   {
+     id: 'ferrous',
+     use: 'vitamin',
+-    code: 'FE0200',
+-    name: 'Ferrous sulfate + folic acid',
++    code: '12Ab0101',
++    name: 'Ferrous sulfate 200mg (65mg Ferrous iron)+Folic acid 0.4mg (Daily)',
+     unit: 'tablet',
+     unitCost: 400,
+     stockOnHand: 2100,
+@@ -213,48 +283,113 @@ export const MEDICINES: Medicine[] = [
+     pack: box(100),
+   },
+   {
+-    id: 'glib5',
+-    use: 'chronic',
+-    code: 'GL0050',
+-    name: 'Glibenclamide 5mg',
++    id: 'folic5',
++    use: 'vitamin',
++    code: '12Aa08',
++    name: 'Folic Acid 5mg Tablet',
+     unit: 'tablet',
+-    unitCost: 600,
+-    stockOnHand: 260,
+-    commonDoses: [30, 60],
++    unitCost: 300,
++    stockOnHand: 900,
++    commonDoses: [30],
+     packAmounts: [100, 200],
+     onPad: true,
++    pack: box(1000),
++  },
++  {
++    id: 'gloves',
++    use: 'supply',
++    code: '09MD00807',
++    name: 'Gloves, latex, non-sterile, powder-free size M (No: 7)',
++    unit: 'pair',
++    unitCost: 1500,
++    stockOnHand: 200,
++    commonDoses: [1],
++    packAmounts: [10, 20],
++    onPad: false,
++    pack: box(50),
++  },
++  {
++    id: 'hivsyph',
++    use: 'test',
++    code: 'HSSQ',
++    name: 'HIV/Syphilis Combo test kit',
++    unit: 'test',
++    unitCost: 0,
++    stockOnHand: 50,
++    commonDoses: [1],
++    packAmounts: [10, 20],
++    onPad: false,
++    pack: box(25),
++  },
++  {
++    id: 'hbsag',
++    use: 'test',
++    code: 'HBsAg',
++    name: 'Hepatitis B Rapid Test (Determine)',
++    unit: 'test',
++    unitCost: 0,
++    stockOnHand: 100,
++    commonDoses: [1],
++    packAmounts: [10, 20],
++    onPad: false,
+     pack: box(100),
+   },
+   {
+-    id: 'hydro1',
+-    use: 'skin',
+-    code: 'HY0010',
+-    name: 'Hydrocortisone cream 1%',
+-    unit: 'tube',
+-    unitCost: 24000,
+-    stockOnHand: 24,
+-    commonDoses: [1, 2],
+-    packAmounts: [12, 24],
+-    onPad: true,
++    id: 'cannula24',
++    use: 'supply',
++    code: '3885',
++    name: 'IV Cannula No. 24G',
++    unit: 'piece',
++    unitCost: 5000,
++    stockOnHand: 60,
++    commonDoses: [1],
++    packAmounts: [5, 10],
++    onPad: false,
++    pack: box(50),
+   },
+   {
+-    id: 'meben100',
+-    use: 'dewormer',
+-    code: 'ME0100',
+-    name: 'Mebendazole 100mg',
++    id: 'ibu',
++    use: 'pain',
++    code: '03Ab0702',
++    name: 'Ibuprofen tablet 400mg',
+     unit: 'tablet',
+-    unitCost: 1300,
+-    stockOnHand: 380,
+-    commonDoses: [2, 6],
+-    packAmounts: [50, 100],
++    unitCost: 600,
++    stockOnHand: 520,
++    commonDoses: [10, 20, 30],
++    packAmounts: [100, 200, 300],
+     onPad: true,
+     pack: box(100),
+   },
++  {
++    id: 'insulinR',
++    use: 'chronic',
++    code: '19Ga11',
++    name: 'Insulin R',
++    unit: 'vial',
++    unitCost: 85000,
++    stockOnHand: 8,
++    commonDoses: [1],
++    packAmounts: [2, 4],
++    onPad: false,
++  },
++  {
++    id: 'magsulf',
++    use: 'injection',
++    code: '07Aa0500',
++    name: 'Magnesium sulfate 50% / 10ml for Injection',
++    unit: 'ampoule',
++    unitCost: 6000,
++    stockOnHand: 30,
++    commonDoses: [1, 4],
++    packAmounts: [10, 20],
++    onPad: false,
++    pack: box(10),
++  },
+   {
+     id: 'metf500',
+     use: 'chronic',
+-    code: 'MF0500',
+-    name: 'Metformin 500mg',
++    code: '19Ga0800',
++    name: 'Metformine HCl tablet 500mg',
+     unit: 'tablet',
+     unitCost: 600,
+     stockOnHand: 1100,
+@@ -264,48 +399,35 @@ export const MEDICINES: Medicine[] = [
+     pack: box(100),
+   },
+   {
+-    id: 'tetraeye',
+-    use: 'skin',
+-    code: 'TE0010',
+-    name: 'Tetracycline eye ointment 1%',
+-    unit: 'tube',
+-    unitCost: 16000,
+-    stockOnHand: 36,
++    id: 'nss500',
++    use: 'injection',
++    code: '25Ba1101',
++    name: 'Normal Saline Solution infusion, Bag/500ml incl. infusion Set',
++    unit: 'bag',
++    unitCost: 18000,
++    stockOnHand: 40,
+     commonDoses: [1, 2],
+-    packAmounts: [12, 24],
+-    onPad: true,
++    packAmounts: [5, 10],
++    onPad: false,
+   },
+   {
+-    id: 'para500',
+-    use: 'pain',
+-    code: 'PA0555',
+-    name: 'Paracetamol 500mg',
++    id: 'omep20',
++    use: 'stomach',
++    code: '18Aa0800',
++    name: 'Omeprazole tablet 20mg',
+     unit: 'tablet',
+-    unitCost: 400,
+-    stockOnHand: 1240,
+-    commonDoses: [10, 20, 30],
+-    packAmounts: [100, 200, 300],
+-    onPad: true,
+-    pack: box(100),
+-  },
+-  {
+-    id: 'amox250',
+-    use: 'antibiotic',
+-    code: 'AM0210',
+-    name: 'Amoxicillin 250mg',
+-    unit: 'capsule',
+-    unitCost: 1900,
+-    stockOnHand: 602,
+-    commonDoses: [15, 21, 30],
+-    packAmounts: [60, 120, 210],
++    unitCost: 800,
++    stockOnHand: 450,
++    commonDoses: [14, 28],
++    packAmounts: [56, 112],
+     onPad: true,
+     pack: box(100),
+   },
+   {
+     id: 'ors',
+     use: 'diarrhoea',
+-    code: 'OR0007',
+-    name: 'Oral rehydration salts',
++    code: '25Ab0600',
++    name: 'Oral Rehydration Salt 27.9g',
+     unit: 'sachet',
+     unitCost: 2600,
+     stockOnHand: 410,
+@@ -314,170 +436,182 @@ export const MEDICINES: Medicine[] = [
+     onPad: true,
+   },
+   {
+-    id: 'zinc',
+-    use: 'diarrhoea',
+-    code: 'ZI0020',
+-    name: 'Zinc sulfate 20mg',
+-    unit: 'tablet',
+-    unitCost: 600,
+-    stockOnHand: 168,
+-    commonDoses: [10, 14, 20],
+-    packAmounts: [50, 100, 140],
++    id: 'paraamp',
++    use: 'injection',
++    code: '03Aa0209',
++    name: 'Paracetamol injection 300mg/2ml, Amp',
++    unit: 'ampoule',
++    unitCost: 4000,
++    stockOnHand: 50,
++    commonDoses: [1, 3],
++    packAmounts: [10, 20],
++    onPad: false,
++    pack: box(10),
++  },
++  {
++    id: 'parasyr',
++    use: 'pain',
++    code: '03Aa0206',
++    name: 'Paracetamol syrup 120mg/5ml, Bot/60ml',
++    unit: 'bottle',
++    unitCost: 9000,
++    stockOnHand: 45,
++    commonDoses: [1, 2],
++    packAmounts: [6, 12],
+     onPad: true,
+-    pack: box(100),
+   },
+   {
+-    id: 'ibu',
++    id: 'para500',
+     use: 'pain',
+-    code: 'IB0200',
+-    name: 'Ibuprofen 200mg',
++    code: '03Aa0212',
++    name: 'Paracetamol tablet 500mg',
+     unit: 'tablet',
+-    unitCost: 600,
+-    stockOnHand: 520,
++    unitCost: 400,
++    stockOnHand: 1240,
+     commonDoses: [10, 20, 30],
+     packAmounts: [100, 200, 300],
+     onPad: true,
+-    pack: box(100),
++    pack: box(1000),
+   },
+   {
+-    id: 'metro',
+-    use: 'antibiotic',
+-    code: 'ME0400',
+-    name: 'Metronidazole 400mg',
+-    unit: 'tablet',
+-    unitCost: 1100,
+-    stockOnHand: 88,
+-    commonDoses: [14, 21, 30],
+-    packAmounts: [42, 84, 126],
+-    onPad: true,
+-    pack: box(100),
++    id: 'povidone',
++    use: 'skin',
++    code: '16Aa0202',
++    name: 'Povidone Iodine 10%/120ml Solution',
++    unit: 'bottle',
++    unitCost: 15000,
++    stockOnHand: 20,
++    commonDoses: [1],
++    packAmounts: [2, 4],
++    onPad: false,
+   },
+   {
+-    id: 'coartem',
++    id: 'prima75',
+     use: 'antimalarial',
+-    code: 'CO0120',
+-    name: 'Artemether/Lumefantrine 20/120mg',
++    code: '09Fb0500',
++    name: 'Primaquine tablet 7.5mg BP',
+     unit: 'tablet',
+-    unitCost: 8500,
+-    stockOnHand: 34,
+-    commonDoses: [6, 12, 24],
+-    packAmounts: [24, 48, 96],
+-    onPad: true,
+-    pack: box(24),
++    unitCost: 800,
++    stockOnHand: 200,
++    commonDoses: [14, 28],
++    packAmounts: [56, 112],
++    onPad: false,
++    pack: box(100),
+   },
+-  // Low stock — the tile's warning tone, and the amount dialog's over-issue
+-  // case.
+   {
+-    id: 'amoxsyr',
+-    use: 'antibiotic',
+-    code: 'AM0211',
+-    name: 'Amoxicillin 125mg/5mL',
+-    unit: 'bottle',
+-    unitCost: 26000,
+-    stockOnHand: 6,
+-    commonDoses: [1, 2],
+-    packAmounts: [4, 6],
+-    onPad: true,
++    id: 'rdtm',
++    use: 'test',
++    code: 'RDTM',
++    name: 'Rapid Diagnostic Tests Malaria',
++    unit: 'test',
++    unitCost: 0,
++    stockOnHand: 150,
++    commonDoses: [1],
++    packAmounts: [25, 50],
++    onPad: false,
++    pack: box(25),
+   },
+   {
+-    id: 'salb',
+-    use: 'chronic',
+-    code: 'SA0100',
+-    name: 'Salbutamol 100mcg',
+-    unit: 'inhaler',
+-    unitCost: 45000,
+-    stockOnHand: 12,
++    id: 'vitA200',
++    use: 'vitamin',
++    code: '26Aa0801',
++    name: 'Retinol (Vitamin A) 200,000 IU soft gel capsule',
++    unit: 'capsule',
++    unitCost: 0,
++    stockOnHand: 640,
+     commonDoses: [1, 2],
+-    packAmounts: [2, 4],
++    packAmounts: [50, 100],
+     onPad: true,
++    pack: box(500),
+   },
+-  // Search-only from here: the pad is deliberately short. Nothing is hidden —
+-  // everything the store stocks is one search away.
+   {
+-    id: 'amox500',
++    id: 'rhze',
+     use: 'antibiotic',
+-    code: 'AM0500',
+-    name: 'Amoxicillin 500mg',
+-    unit: 'capsule',
+-    // Zero on hand — the "the shelf says none but I am holding a box" case.
+-    unitCost: 2400,
+-    stockOnHand: 0,
+-    commonDoses: [15, 21, 30],
+-    packAmounts: [60, 120],
++    code: '09Da1300',
++    name: 'Rifampicin/Isoniazid/Pyrazinamide/Ethambutol 150/75/400/275mg Tablets',
++    unit: 'tablet',
++    unitCost: 0,
++    stockOnHand: 336,
++    commonDoses: [28, 56],
++    packAmounts: [84, 168],
+     onPad: false,
+-    pack: box(100),
++    pack: blister(28),
+   },
+   {
+-    id: 'cipro',
+-    use: 'antibiotic',
+-    code: 'CI0500',
+-    name: 'Ciprofloxacin 500mg',
+-    unit: 'tablet',
+-    unitCost: 3200,
+-    stockOnHand: 140,
+-    commonDoses: [10, 14, 20],
+-    packAmounts: [40, 80],
++    id: 'ringer',
++    use: 'injection',
++    code: '25Ba1501',
++    name: 'Ringer Lactate, Bag/1000ml incl. infusion set',
++    unit: 'bag',
++    unitCost: 22000,
++    stockOnHand: 30,
++    commonDoses: [1, 2],
++    packAmounts: [5, 10],
+     onPad: false,
+-    pack: box(100),
+   },
+   {
+-    id: 'fera',
+-    use: 'vitamin',
+-    code: 'FE0060',
+-    name: 'Ferrous sulfate + folic acid',
++    id: 'salbsyr',
++    use: 'chronic',
++    code: '24Aa0405',
++    name: 'Salbutamol syrup 1mg/5ml, Bot/60ml',
++    unit: 'bottle',
++    unitCost: 9000,
++    stockOnHand: 15,
++    commonDoses: [1],
++    packAmounts: [4, 6],
++    onPad: true,
++  },
++  {
++    id: 'salb2',
++    use: 'chronic',
++    code: '24Aa0403',
++    name: 'Salbutamol tablet 2mg, Bl/10tab',
+     unit: 'tablet',
+-    unitCost: 400,
+-    stockOnHand: 2100,
+-    commonDoses: [30, 60, 90],
+-    packAmounts: [180, 360],
+-    onPad: false,
+-    pack: box(100),
++    unitCost: 300,
++    stockOnHand: 400,
++    commonDoses: [10, 20, 30],
++    packAmounts: [50, 100],
++    onPad: true,
++    pack: blister(10),
+   },
+   {
+-    id: 'albend',
+-    use: 'dewormer',
+-    code: 'AL0400',
+-    name: 'Albendazole 400mg',
++    id: 'spiro25',
++    use: 'chronic',
++    code: '17Aa0301',
++    name: 'Spironolactone tablet 25mg',
+     unit: 'tablet',
+-    unitCost: 1700,
+-    stockOnHand: 760,
+-    commonDoses: [1, 2, 3],
+-    packAmounts: [50, 100, 200],
++    unitCost: 900,
++    stockOnHand: 200,
++    commonDoses: [30],
++    packAmounts: [60, 90],
+     onPad: false,
+     pack: box(100),
+   },
+-  /*
+-   * VACCINES, in multi-dose vials. A vial is opened for the first child and
+-   * shared with the next ones; whatever is left when the session ends is thrown
+-   * away. Search-only by default (Settings can put them on the pad) — a health
+-   * centre's vaccination session is usually its own clinic, not the counter.
+-   * Free at the point of care.
+-   */
+   {
+-    id: 'mrvac',
+-    use: 'vaccine',
+-    code: 'VA0010',
+-    name: 'Measles-Rubella vaccine',
+-    unit: 'dose',
+-    unitCost: 0,
+-    stockOnHand: 120,
+-    commonDoses: [1],
+-    packAmounts: [20, 40],
++    id: 'syringe5',
++    use: 'supply',
++    code: '15MD22',
++    name: 'Syringe 5ml with Needle 23Gx1(0.55x25mm) Luer Lock',
++    unit: 'piece',
++    unitCost: 1000,
++    stockOnHand: 300,
++    commonDoses: [1, 3],
++    packAmounts: [20, 50],
+     onPad: false,
+-    pack: vial(10),
++    pack: box(100),
+   },
+   {
+-    id: 'bcgvac',
+-    use: 'vaccine',
+-    code: 'VA0020',
+-    name: 'BCG vaccine',
+-    unit: 'dose',
+-    unitCost: 0,
+-    stockOnHand: 200,
+-    commonDoses: [1],
+-    packAmounts: [20, 40],
+-    onPad: false,
+-    pack: vial(20),
++    id: 'zinc',
++    use: 'diarrhoea',
++    code: '26Ea0400',
++    name: 'Zinc Sulfate tablet 20mg',
++    unit: 'tablet',
++    unitCost: 600,
++    stockOnHand: 168,
++    commonDoses: [10, 14, 20],
++    packAmounts: [50, 100, 140],
++    onPad: true,
++    pack: box(100),
+   },
+ ];
+ 
+@@ -492,13 +626,13 @@ export const MEDICINES: Medicine[] = [
+  */
+ export const QUICK_LIST: string[] = [
+   'para500',
+-  'amox250',
++  'amox500',
+   'ors',
+   'zinc',
+   'coartem',
+   'alben400',
+   'ibu',
+-  'metro',
++  'doxy100',
+   'ferrous',
+ ];
+ 
+@@ -1139,7 +1273,7 @@ export const seedRecords = (): DispenseRecord[] => {
+       visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
+       lines: [
+         { medicineId: 'para500', amounts: [20] },
+-        { medicineId: 'amox250', amounts: [21] },
++        { medicineId: 'amox500', amounts: [21] },
+       ],
+     },
+     {
+@@ -1198,7 +1332,7 @@ export const seedRecords = (): DispenseRecord[] => {
+         payment: 'private-insurance',
+         adminFee: 10000,
+       },
+-      lines: [{ medicineId: 'metro', amounts: [21] }],
++      lines: [{ medicineId: 'doxy100', amounts: [14] }],
+     },
+     {
+       id: 'd7',
+@@ -1230,7 +1364,7 @@ export const seedRecords = (): DispenseRecord[] => {
+       visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
+       lines: [{ medicineId: 'alben400', amounts: [1] }],
+     },
+-    /* A morning's measles-rubella doses from a vial of 10: three children. */
++    /* A morning's vitamin A capsules for three children. */
+     ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
+       id: `d${10 + index}`,
+       at: clock.stamp(4),
+@@ -1242,7 +1376,7 @@ export const seedRecords = (): DispenseRecord[] => {
+         payment: 'govt-insurance' as const,
+         adminFee: 10000,
+       },
+-      lines: [{ medicineId: 'mrvac', amounts: [1] }],
++      lines: [{ medicineId: 'vitA200', amounts: [1] }],
+     })),
+   ];
+ };
+@@ -1294,11 +1428,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+  */
+ export const OUTREACH_KIT: Record<string, number> = {
+   para500: 300,
+-  amox250: 120,
++  amox500: 120,
+   ors: 60,
+   zinc: 100,
+   coartem: 48,
+-  albend: 100,
++  alben400: 100,
+ };
+ 
+ // ─── Checking the bag back in ─────────────────────────────────────────────
+diff --git a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+index 36abdfb..19aeee2 100644
+--- a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
++++ b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+@@ -2783,11 +2783,26 @@
+   --use-colour: var(--color-warning);
+ }
+ 
+-.tile[data-use='vaccine'],
+-.padListRow[data-use='vaccine'] {
++.tile[data-use='stomach'],
++.padListRow[data-use='stomach'] {
++  --use-colour: var(--status-received);
++}
++
++.tile[data-use='injection'],
++.padListRow[data-use='injection'] {
+   --use-colour: var(--status-verified);
+ }
+ 
++.tile[data-use='test'],
++.padListRow[data-use='test'] {
++  --use-colour: var(--secondary-main);
++}
++
++.tile[data-use='supply'],
++.padListRow[data-use='supply'] {
++  --use-colour: var(--gray-dark);
++}
++
+ /* The group's colour as a faint wash and a border tinted to match. */
+ .panes[data-look='defined'] .tile {
+   /* 9% and 40%: a step past pastel — the 5% wash read as nearly white. */
+diff --git a/frontend/src/prototypes/hc-dispensing/useIcons.tsx b/frontend/src/prototypes/hc-dispensing/useIcons.tsx
+index f4ea495..26b5398 100644
+--- a/frontend/src/prototypes/hc-dispensing/useIcons.tsx
++++ b/frontend/src/prototypes/hc-dispensing/useIcons.tsx
+@@ -100,6 +100,19 @@ const Vial = () => (
+   </Stroke>
+ );
+ 
++const TestStrip = () => (
++  <Stroke>
++    <rect x="3" y="9" width="18" height="6" rx="1.5" />
++    <path d="M14 9v6M17 12h1" />
++  </Stroke>
++);
++
++const Cross = () => (
++  <Stroke>
++    <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />
++  </Stroke>
++);
++
+ const ICONS: Record<MedicineUse, () => JSX.Element> = {
+   pain: Fever,
+   antibiotic: Capsule,
+@@ -109,7 +122,10 @@ const ICONS: Record<MedicineUse, () => JSX.Element> = {
+   chronic: Heart,
+   skin: Eye,
+   vitamin: Leaf,
+-  vaccine: Vial,
++  stomach: Drop,
++  injection: Vial,
++  test: TestStrip,
++  supply: Cross,
+ };
+ 
+ export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
+diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
+index 06cb8b8..0290629 100644
+--- a/frontend/src/prototypes/lao/laoDictionary.ts
++++ b/frontend/src/prototypes/lao/laoDictionary.ts
+@@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
+   'Three numeric boxes, each usable on its own':
+     'ສາມຊ່ອງຕົວເລກ, ໃຊ້ແຕ່ລະຊ່ອງແຍກກັນໄດ້',
+   'A full date, or nothing': 'ວັນທີເຕັມ, ຫຼື ບໍ່ໃສ່ຫຍັງ',
+-  'A date, a month and year, or a year':
+-    'ວັນທີ, ເດືອນ ແລະ ປີ, ຫຼື ປີ',
++  'A date, a month and year, or a year': 'ວັນທີ, ເດືອນ ແລະ ປີ, ຫຼື ປີ',
+   'Clear date of birth': 'ລ້າງວັນເດືອນປີເກີດ',
+-  'Any part on its own: a year, a month, a day':
+-    'ສ່ວນໃດກໍໄດ້: ປີ, ເດືອນ, ວັນ',
++  'Any part on its own: a year, a month, a day': 'ສ່ວນໃດກໍໄດ້: ປີ, ເດືອນ, ວັນ',
+   'Year of birth': 'ປີເກີດ',
+   'Month of birth': 'ເດືອນເກີດ',
+   'Day of birth': 'ວັນເກີດ',
+@@ -161,8 +159,7 @@ export const EXACT: Record<string, string> = {
+   'Undo verify': 'ຍົກເລີກການຢືນຢັນ',
+   'Change this prescription?': 'ປ່ຽນໃບສັ່ງຢານີ້ບໍ?',
+   'Not allowed': 'ບໍ່ອະນຸຍາດ',
+-  'Enter a year, a month and year, or a date':
+-    'ໃສ່ປີ, ເດືອນ ແລະ ປີ, ຫຼື ວັນທີ',
++  'Enter a year, a month and year, or a date': 'ໃສ່ປີ, ເດືອນ ແລະ ປີ, ຫຼື ວັນທີ',
+   'Too many parts for a date of birth': 'ວັນເດືອນປີເກີດມີຫຼາຍສ່ວນເກີນໄປ',
+   'Only the month can be a name': 'ມີແຕ່ເດືອນທີ່ເປັນຊື່ໄດ້',
+   'Too many numbers for a date of birth': 'ວັນເດືອນປີເກີດມີຕົວເລກຫຼາຍເກີນໄປ',
+@@ -179,8 +176,7 @@ export const EXACT: Record<string, string> = {
+   'No matches here or at other health facilities':
+     'ບໍ່ພົບຢູ່ນີ້ ຫຼື ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ',
+   'Other facility': 'ສະຖານບໍລິການອື່ນ',
+-  "You don't have permission to create patients":
+-    'ທ່ານບໍ່ມີສິດສ້າງຄົນເຈັບ',
++  "You don't have permission to create patients": 'ທ່ານບໍ່ມີສິດສ້າງຄົນເຈັບ',
+   "You don't have permission to edit patients": 'ທ່ານບໍ່ມີສິດແກ້ໄຂຄົນເຈັບ',
+   'Search other diagnoses': 'ຄົ້ນຫາການວິນິດໄສອື່ນ',
+ 
+@@ -432,7 +428,7 @@ export const EXACT: Record<string, string> = {
+   'Choose…': 'ເລືອກ…',
+   Yesterday: 'ມື້ວານ',
+   'Recent patients': 'ຄົນເຈັບຫຼ້າສຸດ',
+-  'No matches here. Couldn\'t reach other health facilities.':
++  "No matches here. Couldn't reach other health facilities.":
+     'ບໍ່ພົບຢູ່ນີ້. ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້.',
+   'No matches here · at another health facility:':
+     'ບໍ່ພົບຢູ່ນີ້ · ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
+@@ -557,7 +553,8 @@ export const EXACT: Record<string, string> = {
+   'Still to count': 'ຍັງຕ້ອງນັບ',
+   'Count what is still in the bag and type it in. Anything left goes back on the clinic shelf — you do not need to do the sums.':
+     'ນັບສິ່ງທີ່ຍັງຢູ່ໃນກະເປົ໋າ ແລ້ວພິມໃສ່. ສິ່ງທີ່ເຫຼືອຈະກັບຄືນໄປຊັ້ນຂອງສຸກສາລາ — ທ່ານບໍ່ຈຳເປັນຕ້ອງຄິດໄລ່.',
+-  'Nothing was taken out on this trip.': 'ການລົງພື້ນທີ່ຄັ້ງນີ້ບໍ່ໄດ້ເອົາຫຍັງອອກໄປ.',
++  'Nothing was taken out on this trip.':
++    'ການລົງພື້ນທີ່ຄັ້ງນີ້ບໍ່ໄດ້ເອົາຫຍັງອອກໄປ.',
+   '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
+   'still to count.': 'ຍັງຕ້ອງນັບ.',
+   'None left.': 'ບໍ່ເຫຼືອ.',
+@@ -683,8 +680,7 @@ export const EXACT: Record<string, string> = {
+   'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
+   'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
+   'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
+-  'Recorded a dispense that did not happen':
+-    'ບັນທຶກການຈ່າຍຢາທີ່ບໍ່ໄດ້ເກີດຂຶ້ນ',
++  'Recorded a dispense that did not happen': 'ບັນທຶກການຈ່າຍຢາທີ່ບໍ່ໄດ້ເກີດຂຶ້ນ',
+   'Cancels the dispense and returns the stock':
+     'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
+   'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
+@@ -711,7 +707,85 @@ export const EXACT: Record<string, string> = {
+   'Chosen:': 'ເລືອກແລ້ວ:',
+   'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
+   'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
+-  'Search diagnosis, or type one not on the list': 'ຄົ້ນຫາການວິນິດໄສ, ຫຼື ພິມອັນທີ່ບໍ່ມີໃນລາຍການ',
++  'Search diagnosis, or type one not on the list':
++    'ຄົ້ນຫາການວິນິດໄສ, ຫຼື ພິມອັນທີ່ບໍ່ມີໃນລາຍການ',
++  'Cancel changes': 'ຍົກເລີກການປ່ຽນແປງ',
++  'None recorded': 'ບໍ່ໄດ້ບັນທຶກ',
++  'Dispensed record, read only. Press Edit to change it.':
++    'ລາຍການທີ່ຈ່າຍແລ້ວ, ອ່ານໄດ້ຢ່າງດຽວ. ກົດ ແກ້ໄຂ ເພື່ອປ່ຽນ.',
++  '(press one to start a new visit for them)':
++    '(ກົດເພື່ອເລີ່ມການມາຮັບບໍລິການໃໝ່ໃຫ້ເຂົາເຈົ້າ)',
++  // UAT item list
++  Unit: 'ຫົວໜ່ວຍ',
++  Pack: 'ແພັກ',
++  Stomach: 'ກະເພາະອາຫານ',
++  'Injections and IV fluids': 'ຢາສັກ ແລະ ນ້ຳເກືອ',
++  'Rapid tests': 'ຊຸດກວດດ່ວນ',
++  'Medical supplies': 'ອຸປະກອນການແພດ',
++  // HC counter (v2)
++  'Outpatient visit fee': 'ຄ່າກວດ ຄົນເຈັບນອກ',
++  'Inpatient visit fee': 'ຄ່າກວດ ຄົນເຈັບໃນ',
++  '(press one to add more medicines to their visit)':
++    '(ກົດເພື່ອເພີ່ມຢາໃຫ້ການມາຮັບບໍລິການຂອງເຂົາ)',
++  'Visit fee': 'ຄ່າກວດ',
++  'Prescription No.': 'ໃບສັ່ງຢາເລກທີ',
++  'Already charged': 'ເກັບແລ້ວ',
++  'Added to this visit': 'ເພີ່ມໃສ່ການມາຮັບບໍລິການນີ້ແລ້ວ',
++  'Editing a finished record': 'ກຳລັງແກ້ໄຂບັນທຶກທີ່ສຳເລັດແລ້ວ',
++  'Patient code': 'ລະຫັດຄົນເຈັບ',
++  Age: 'ອາຍຸ',
++  'Admin fee, inpatient': 'ຄ່າບໍລິການ, ຄົນເຈັບໃນ',
++  'By name, birth date or ID': 'ດ້ວຍຊື່, ວັນເກີດ ຫຼື ID',
++  "Today's patients": 'ຄົນເຈັບມື້ນີ້',
++  '· press one to add more medicines to their visit':
++    '· ກົດເພື່ອເພີ່ມຢາໃຫ້ການມາຮັບບໍລິການຂອງເຂົາ',
++  '+ Add more': '+ ເພີ່ມອີກ',
++  'New patient': 'ຄົນເຈັບໃໝ່',
++  'No matching patients.': 'ບໍ່ພົບຄົນເຈັບທີ່ກົງກັນ.',
++  'Edit patient': 'ແກ້ໄຂຂໍ້ມູນຄົນເຈັບ',
++  'Choose Paid by': 'ເລືອກ ຈ່າຍໂດຍ',
++  'Add another…': 'ເພີ່ມອີກ…',
++  'Type or tap to choose…': 'ພິມ ຫຼື ແຕະເພື່ອເລືອກ…',
++  'Add a diagnosis': 'ເພີ່ມການວິນິດໄສ',
++  'Type a medicine…': 'ພິມຊື່ຢາ…',
++  'Nothing yet.': 'ຍັງບໍ່ມີຫຍັງ.',
++  'Pick a medicine, then type how many.': 'ເລືອກຢາ, ແລ້ວພິມຈຳນວນ.',
++  'In stock': 'ໃນສະຕ໋ອກ',
++  'Admin fee, outpatient': 'ຄ່າບໍລິການ, ຄົນເຈັບນອກ',
++  'Choose Paid by and diagnosis': 'ເລືອກ ຈ່າຍໂດຍ ແລະ ການວິນິດໄສ',
++  'Choose diagnosis': 'ເລືອກການວິນິດໄສ',
++  'Next patient →': 'ຄົນເຈັບຄົນຕໍ່ໄປ →',
++  'Stock on hand': 'ສະຕ໋ອກທີ່ມີ',
++  'How many?': 'ຈຳນວນເທົ່າໃດ?',
++  Add: 'ເພີ່ມ',
++  Update: 'ອັບເດດ',
++  'Enter how many': 'ໃສ່ຈຳນວນ',
++  Contact: 'ການຕິດຕໍ່',
++  Phone: 'ເບີໂທ',
++  'Patient details': 'ລາຍລະອຽດຄົນເຈັບ',
++  Code: 'ລະຫັດ',
++  'Nothing has been dispensed. The medicines in the cart are removed.':
++    'ຍັງບໍ່ໄດ້ຈ່າຍຫຍັງ. ຢາໃນກະຕ່າຖືກເອົາອອກແລ້ວ.',
++  'First and last name are required': 'ຕ້ອງໃສ່ຊື່ ແລະ ນາມສະກຸນ',
++  'Name, ID or birth date — e.g. Khamla, or NHF0312':
++    'ຊື່, ID ຫຼື ວັນເກີດ — ເຊັ່ນ Khamla, ຫຼື NHF0312',
++  'Name, ID or birth date': 'ຊື່, ID ຫຼື ວັນເກີດ',
++  '✓ in cart': '✓ ຢູ່ໃນກະຕ່າ',
++  'Keep visit': 'ເກັບການມາຮັບບໍລິການໄວ້',
++  Log: 'ບັນທຶກການປ່ຽນແປງ',
++  'Medicines added': 'ເພີ່ມຢາແລ້ວ',
++  'Exit visit': 'ອອກຈາກການກວດ',
++  'Exit visit?': 'ອອກຈາກການກວດບໍ?',
++  'Your changes to this record will not be saved.':
++    'ການປ່ຽນແປງຂອງທ່ານໃນບັນທຶກນີ້ຈະບໍ່ຖືກບັນທຶກ.',
++  'The medicines in this visit will not be dispensed.':
++    'ຢາໃນການກວດນີ້ຈະບໍ່ຖືກຈ່າຍ.',
++  Date: 'ວັນທີ',
++  User: 'ຜູ້ໃຊ້',
++  Event: 'ເຫດການ',
++  Created: 'ສ້າງແລ້ວ',
++  removed: 'ລຶບແລ້ວ',
++  to: 'ເປັນ',
+ };
+ 
+ /**
+@@ -719,6 +793,14 @@ export const EXACT: Record<string, string> = {
+  * translated on its own where it can be (a unit, a payment, a diagnosis).
+  */
+ export const PATTERNS: [string, string][] = [
++  ['{0} per {1}', '{0} ຕໍ່ {1}'],
++  ['Log · {0}', 'ບັນທຶກການປ່ຽນແປງ · {0}'],
++  ['Diagnosis added: {0}', 'ເພີ່ມການວິນິດໄສ: {0}'],
++  ['Diagnosis removed: {0}', 'ລຶບການວິນິດໄສ: {0}'],
++  ['Patient type: {0} → {1}', 'ປະເພດຄົນເຈັບ: {0} → {1}'],
++  ['Paid by: {0} → {1}', 'ຈ່າຍໂດຍ: {0} → {1}'],
++  ['Patient: {0} → {1}', 'ຄົນເຈັບ: {0} → {1}'],
++  ['Amount of {0} to dispense', 'ຈຳນວນ{0}ທີ່ຈະຈ່າຍ'],
+   ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
+   ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
+   ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
+@@ -726,7 +808,10 @@ export const PATTERNS: [string, string][] = [
+     '{0} patients here have this name, with a different birth year:',
+     'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
+   ],
+-  ['{0} patients here may be this person:', 'ຄົນເຈັບ {0} ຄົນຢູ່ນີ້ ອາດແມ່ນຄົນນີ້:'],
++  [
++    '{0} patients here may be this person:',
++    'ຄົນເຈັບ {0} ຄົນຢູ່ນີ້ ອາດແມ່ນຄົນນີ້:',
++  ],
+   [
+     '{0} patients at other health facilities may be this person:',
+     'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
+@@ -760,10 +845,22 @@ export const PATTERNS: [string, string][] = [
+   ],
+   ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
+   ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
+-  ['{0} · checking other health facilities…', '{0} · ກຳລັງກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນ…'],
+-  ['{0} · none at other health facilities', '{0} · ບໍ່ມີຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ'],
+-  ['{0}. Add a first name or date of birth', '{0}. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ'],
+-  ['{0} matches. Add a first name or date of birth', 'ພົບ {0} ລາຍການ. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ'],
++  [
++    '{0} · checking other health facilities…',
++    '{0} · ກຳລັງກວດສອບສະຖານບໍລິການສຸຂະພາບອື່ນ…',
++  ],
++  [
++    '{0} · none at other health facilities',
++    '{0} · ບໍ່ມີຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ',
++  ],
++  [
++    '{0}. Add a first name or date of birth',
++    '{0}. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ',
++  ],
++  [
++    '{0} matches. Add a first name or date of birth',
++    'ພົບ {0} ລາຍການ. ເພີ່ມຊື່ ຫຼື ວັນເດືອນປີເກີດ',
++  ],
+   ['{0} more {1}', 'ອີກ {0} {1}'],
+   ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
+   [
+@@ -788,27 +885,51 @@ export const PATTERNS: [string, string][] = [
+   ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
+   ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
+   ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
+-  ['{0} more {1} went out than the record showed.', 'ອອກໄປອີກ {0} {1} ຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.'],
+-  ['{0} medicines had more go out than the record showed.', 'ຢາ {0} ລາຍການ ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.'],
++  [
++    '{0} more {1} went out than the record showed.',
++    'ອອກໄປອີກ {0} {1} ຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.',
++  ],
++  [
++    '{0} medicines had more go out than the record showed.',
++    'ຢາ {0} ລາຍການ ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກສະແດງ.',
++  ],
+   ['No {0} in stock', 'ບໍ່ມີ {0} ໃນສະຕ໋ອກ'],
+   ['Only {0} of {1} in stock', 'ມີພຽງ {0} ຈາກ {1} ໃນສະຕ໋ອກ'],
+   ['Dispensed to {0} {1}', 'ຈ່າຍຢາໃຫ້ {0} {1} ແລ້ວ'],
+   ['Dispensed to {0}', 'ຈ່າຍຢາໃຫ້ {0} ແລ້ວ'],
+-  ['Changes discarded. The dispense to {0} at {1} is as it was.', 'ຍົກເລີກການປ່ຽນແປງແລ້ວ. ການຈ່າຍຢາໃຫ້ {0} ເວລາ {1} ຍັງຄືເດີມ.'],
++  [
++    'Changes discarded. The dispense to {0} at {1} is as it was.',
++    'ຍົກເລີກການປ່ຽນແປງແລ້ວ. ການຈ່າຍຢາໃຫ້ {0} ເວລາ {1} ຍັງຄືເດີມ.',
++  ],
+   ['Bag packed · {0} units', 'ຈັດກະເປົ໋າແລ້ວ · {0} ຫົວໜ່ວຍ'],
+-  ['Outreach day closed · {0} units recorded as given, {1} written off', 'ປິດມື້ລົງພື້ນທີ່ແລ້ວ · ບັນທຶກວ່າໃຫ້ແລ້ວ {0} ຫົວໜ່ວຍ, ຕັດອອກ {1}'],
++  [
++    'Outreach day closed · {0} units recorded as given, {1} written off',
++    'ປິດມື້ລົງພື້ນທີ່ແລ້ວ · ບັນທຶກວ່າໃຫ້ແລ້ວ {0} ຫົວໜ່ວຍ, ຕັດອອກ {1}',
++  ],
+   ['Sent on order #{0}', 'ສົ່ງໃນໃບສັ່ງຊື້ #{0}'],
+-  ['{0} counted — the shelf figure now reads {1}', 'ນັບໄດ້ {0} — ຕົວເລກເທິງຊັ້ນຕອນນີ້ແມ່ນ {1}'],
++  [
++    '{0} counted — the shelf figure now reads {1}',
++    'ນັບໄດ້ {0} — ຕົວເລກເທິງຊັ້ນຕອນນີ້ແມ່ນ {1}',
++  ],
+   ['Day closed at {0} · {1} people · {2}', 'ປິດມື້ເວລາ {0} · {1} ຄົນ · {2}'],
+-  ['Dispense to {0} cancelled. The medicines are back in stock.', 'ຍົກເລີກການຈ່າຍຢາໃຫ້ {0} ແລ້ວ. ຢາກັບຄືນເຂົ້າສະຕ໋ອກແລ້ວ.'],
++  [
++    'Dispense to {0} cancelled. The medicines are back in stock.',
++    'ຍົກເລີກການຈ່າຍຢາໃຫ້ {0} ແລ້ວ. ຢາກັບຄືນເຂົ້າສະຕ໋ອກແລ້ວ.',
++  ],
+   ['Last: {0} · {1}', 'ຫຼ້າສຸດ: {0} · {1}'],
+   ['Last: {0}', 'ຫຼ້າສຸດ: {0}'],
+   ['The system now shows only {0}.', 'ຕອນນີ້ລະບົບສະແດງວ່າມີພຽງ {0}.'],
+   ['Give {0} instead', 'ໃຫ້ {0} ແທນ'],
+   ['There is not enough {0} in stock.', 'ມີ {0} ໃນສະຕ໋ອກບໍ່ພໍ.'],
+-  ['{0} medicines do not have enough in stock.', 'ຢາ {0} ລາຍການ ມີໃນສະຕ໋ອກບໍ່ພໍ.'],
++  [
++    '{0} medicines do not have enough in stock.',
++    'ຢາ {0} ລາຍການ ມີໃນສະຕ໋ອກບໍ່ພໍ.',
++  ],
+   ['Stock corrected: {0} of {1}.', 'ແກ້ໄຂສະຕ໋ອກແລ້ວ: {0} ຂອງ {1}.'],
+-  ["{0} This patient's {1} is more than that: lower the amount.", '{0} {1} ຂອງຄົນເຈັບນີ້ຫຼາຍກວ່ານັ້ນ: ຫຼຸດຈຳນວນລົງ.'],
++  [
++    "{0} This patient's {1} is more than that: lower the amount.",
++    '{0} {1} ຂອງຄົນເຈັບນີ້ຫຼາຍກວ່ານັ້ນ: ຫຼຸດຈຳນວນລົງ.',
++  ],
+   ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
+   ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
+   ['Today · {0}', 'ມື້ນີ້ · {0}'],
+@@ -846,12 +967,24 @@ export const PATTERNS: [string, string][] = [
+   ['{0} missing', 'ຂາດ {0}'],
+   ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
+   ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
+-  ['{0} differences still need a reason.', 'ຍັງມີ {0} ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.'],
++  [
++    '{0} differences still need a reason.',
++    'ຍັງມີ {0} ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
++  ],
+   ['Step {0}', 'ຂັ້ນຕອນ {0}'],
+-  ['{0} more went out than the records allowed.', 'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}.'],
+-  ['{0} more went out than the records allowed, at {1}.', 'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}, ເວລາ {1}.'],
++  [
++    '{0} more went out than the records allowed.',
++    'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}.',
++  ],
++  [
++    '{0} more went out than the records allowed, at {1}.',
++    'ອອກໄປຫຼາຍກວ່າທີ່ບັນທຶກອະນຸຍາດ {0}, ເວລາ {1}.',
++  ],
+   ['Overdrawn by {0}.', 'ເກີນ {0}.'],
+-  ['Only {0} left — under two full courses.', 'ເຫຼືອພຽງ {0} — ບໍ່ເຖິງສອງຊຸດການປິ່ນປົວ.'],
++  [
++    'Only {0} left — under two full courses.',
++    'ເຫຼືອພຽງ {0} — ບໍ່ເຖິງສອງຊຸດການປິ່ນປົວ.',
++  ],
+   ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
+   ['Needs {0}', 'ຕ້ອງການ {0}'],
+   ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
+@@ -862,18 +995,57 @@ export const PATTERNS: [string, string][] = [
+   ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
+   ['{0} minutes', '{0} ນາທີ'],
+   ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
+-  ['You did not finish the visit for {0}.', 'ທ່ານຍັງບໍ່ໄດ້ສຳເລັດການມາກວດຂອງ {0}.'],
++  [
++    'You did not finish the visit for {0}.',
++    'ທ່ານຍັງບໍ່ໄດ້ສຳເລັດການມາກວດຂອງ {0}.',
++  ],
+   ['Medicines in the cart: {0}', 'ຢາໃນກະຕ່າ: {0}'],
+   ["Today's report · {0}", 'ລາຍງານມື້ນີ້ · {0}'],
+   ['Remove {0}', 'ເອົາ {0} ອອກ'],
+-  ['The visit for {0} is not saved: who it is for, Paid by, the diagnosis and {1} are cleared. Nothing has been dispensed.', 'ການມາກວດຂອງ {0} ຈະບໍ່ຖືກບັນທຶກ: ຜູ້ຮັບ, ຈ່າຍໂດຍ, ການວິນິດໄສ ແລະ {1} ຈະຖືກລຶບອອກ. ຍັງບໍ່ໄດ້ຈ່າຍຢາຫຍັງ.'],
++  [
++    'The visit for {0} is not saved: who it is for, Paid by, the diagnosis and {1} are cleared. Nothing has been dispensed.',
++    'ການມາກວດຂອງ {0} ຈະບໍ່ຖືກບັນທຶກ: ຜູ້ຮັບ, ຈ່າຍໂດຍ, ການວິນິດໄສ ແລະ {1} ຈະຖືກລຶບອອກ. ຍັງບໍ່ໄດ້ຈ່າຍຢາຫຍັງ.',
++  ],
++  // HC counter (v2)
++  ['Visit fee · {0}', 'ຄ່າກວດ · {0}'],
++  ['Prescription No. {0} updated', 'ອັບເດດໃບສັ່ງຢາເລກທີ {0} ແລ້ວ'],
++  ['How many {0}?', 'ຈຳນວນ {0} ເທົ່າໃດ?'],
++  ['Counted in {0}, not packs', 'ນັບເປັນ {0}, ບໍ່ແມ່ນເປັນແພັກ'],
++  ['{0} found', 'ພົບ {0}'],
++  ['Prescription No. {0}', 'ໃບສັ່ງຢາເລກທີ {0}'],
++  ['Added to prescription No. {0}', 'ເພີ່ມໃສ່ໃບສັ່ງຢາເລກທີ {0} ແລ້ວ'],
++  ['Add to No. {0}', 'ເພີ່ມໃສ່ເລກທີ {0}'],
++  ['Adding to No. {0}', 'ກຳລັງເພີ່ມໃສ່ເລກທີ {0}'],
++  ['Dispensary · {0}', 'ຫ້ອງຈ່າຍຢາ · {0}'],
++  ['e.g. {0}', 'ເຊັ່ນ {0}'],
++  ['Only {0} in stock', 'ມີພຽງ {0} ໃນສະຕ໋ອກ'],
++  ['No medicine matches "{0}".', 'ບໍ່ມີຢາທີ່ກົງກັບ "{0}".'],
++  ['+ Use "{0}"', '+ ໃຊ້ "{0}"'],
++  ['{0} ✕', '{0} ✕'],
+ ];
+ 
+ /** Month and weekday names, as the dates show them ("Thu 11 Dec"). */
+ export const DATE_WORDS: Record<string, string> = {
+-  Jan: 'ມ.ກ.', Feb: 'ກ.ພ.', Mar: 'ມ.ນ.', Apr: 'ມ.ສ.', May: 'ພ.ພ.', Jun: 'ມິ.ຖ.',
+-  Jul: 'ກ.ລ.', Aug: 'ສ.ຫ.', Sep: 'ກ.ຍ.', Sept: 'ກ.ຍ.', Oct: 'ຕ.ລ.', Nov: 'ພ.ຈ.', Dec: 'ທ.ວ.',
+-  Mon: 'ຈັນ', Tue: 'ອັງຄານ', Wed: 'ພຸດ', Thu: 'ພະຫັດ', Fri: 'ສຸກ', Sat: 'ເສົາ', Sun: 'ອາທິດ',
++  Jan: 'ມ.ກ.',
++  Feb: 'ກ.ພ.',
++  Mar: 'ມ.ນ.',
++  Apr: 'ມ.ສ.',
++  May: 'ພ.ພ.',
++  Jun: 'ມິ.ຖ.',
++  Jul: 'ກ.ລ.',
++  Aug: 'ສ.ຫ.',
++  Sep: 'ກ.ຍ.',
++  Sept: 'ກ.ຍ.',
++  Oct: 'ຕ.ລ.',
++  Nov: 'ພ.ຈ.',
++  Dec: 'ທ.ວ.',
++  Mon: 'ຈັນ',
++  Tue: 'ອັງຄານ',
++  Wed: 'ພຸດ',
++  Thu: 'ພະຫັດ',
++  Fri: 'ສຸກ',
++  Sat: 'ເສົາ',
++  Sun: 'ອາທິດ',
+ };
+ 
+ /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
+@@ -898,6 +1070,22 @@ export const UNITS: Record<string, string> = {
+   packs: 'ແພັກ',
+   box: 'ກັບ',
+   boxes: 'ກັບ',
++  blister: 'ແຜງ',
++  blisters: 'ແຜງ',
++  ampoule: 'ອຳປູນ',
++  ampoules: 'ອຳປູນ',
++  vial: 'ຂວດ',
++  vials: 'ຂວດ',
++  bag: 'ຖົງ',
++  bags: 'ຖົງ',
++  roll: 'ມ້ວນ',
++  rolls: 'ມ້ວນ',
++  pair: 'ຄູ່',
++  pairs: 'ຄູ່',
++  piece: 'ອັນ',
++  pieces: 'ອັນ',
++  test: 'ຊຸດກວດ',
++  tests: 'ຊຸດກວດ',
+   person: 'ຄົນ',
+   people: 'ຄົນ',
+   patient: 'ຄົນເຈັບ',
+diff --git a/frontend/src/prototypes/pins.module.css b/frontend/src/prototypes/pins.module.css
+index fdeae1c..588638b 100644
+--- a/frontend/src/prototypes/pins.module.css
++++ b/frontend/src/prototypes/pins.module.css
+@@ -155,3 +155,20 @@
+ :global(html[data-commenting]) :global(:disabled) {
+   pointer-events: none;
+ }
++
++/* louisatest-v2: comment mode's way in over an open dialog. */
++.dialogComment {
++  position: fixed;
++  inset-block-end: var(--space-3);
++  inset-inline-start: var(--space-3);
++  z-index: 1200;
++  padding: var(--space-1) var(--space-4);
++  border: 0;
++  border-radius: var(--radius-pill);
++  background: var(--gray-dark);
++  box-shadow: var(--shadow-3);
++  color: var(--primary-contrast);
++  font: inherit;
++  font-size: var(--text-sm);
++  cursor: pointer;
++}
+diff --git a/frontend/src/prototypes/pins.tsx b/frontend/src/prototypes/pins.tsx
+index d830ef1..1a5b201 100644
+--- a/frontend/src/prototypes/pins.tsx
++++ b/frontend/src/prototypes/pins.tsx
+@@ -234,6 +234,10 @@ export const CommentModeButton = () => (
+     aria-pressed={commenting()}
+     aria-keyshortcuts="C Alt+Shift+C"
+     title="Click anything to pin a note to it (C, or Alt+Shift+C in a text field)"
++    // Pressing it leaves focus where it was, so an open list or menu stays
++    // open to be commented on.
++    onPointerDown={e => e.preventDefault()}
++    onMouseDown={e => e.preventDefault()}
+     onClick={toggleCommenting}
+   >
+     Comment
+@@ -538,6 +542,21 @@ export const PinLayer = (props: {
+             {/* No Comment button over a dialog (Ling, 2026-11-17: it sat on
+                 the dialog's own buttons). C, or Alt+Shift+C in a text field,
+                 still starts comment mode there; this strip then shows. */}
++            {/* louisatest-v2: over a dialog the bar can't be pressed, and a
++                tablet has no C key — so a small Comment button, at the top
++                of the screen, clear of the dialog's own buttons. */}
++            <Show when={!commenting() && mount !== document.body}>
++              <button
++                type="button"
++                class={styles.dialogComment}
++                {...{ [UI]: '' }}
++                onPointerDown={e => e.preventDefault()}
++                onMouseDown={e => e.preventDefault()}
++                onClick={toggleCommenting}
++              >
++                Comment
++              </button>
++            </Show>
+             <Show when={commenting()}>
+               <div class={styles.hint} {...{ [UI]: '' }} role="status">
+                 Comment mode: click anywhere and type. Enter saves; clicking
+diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
+new file mode 100644
+index 0000000..7404c90
+--- /dev/null
++++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
+@@ -0,0 +1,1876 @@
++import {
++  createEffect,
++  createSignal,
++  For,
++  onCleanup,
++  Show,
++  type JSX,
++} from 'solid-js';
++import {
++  getDisplayAge,
++  locale,
++  localisedDate,
++  localisedDateTime,
++  localisedTime,
++} from '../../intl';
++import { displayNumber } from '../../intl/numberDisplay';
++import { toLao } from '../lao/laoTranslate';
++import { homeCurrency, setHomeCurrency } from '../../intl/currency';
++import { Page } from '../../ui/layout/Page/Page';
++import { Header } from '../../ui/layout/Header/Header';
++import { Breadcrumb } from '../../ui/layout/Header/Breadcrumb';
++import { HeaderButtons } from '../../ui/layout/Header/HeaderButtons';
++import { Button } from '../../ui/elements/buttons/Button';
++import { TextField } from '../../ui/elements/inputs/TextField';
++import { IconButton } from '../../ui/elements/buttons/IconButton';
++import { ConfirmDialog } from '../../ui/elements/feedback/ConfirmDialog';
++import { Dialog } from '../../ui/elements/feedback/Dialog';
++import { LabelledValue } from '../../ui/elements/typography/LabelledValue';
++import { createFocusTarget } from '../../ui/utils/createFocusTarget';
++import {
++  CheckCircleIcon,
++  ClockIcon,
++  CloseIcon,
++  LockIcon,
++  EditIcon,
++  PlusCircleIcon,
++  PrinterIcon,
++  SearchIcon,
++  TrashIcon,
++  UserIcon,
++} from '../../ui/icons';
++import { genderLabel, type PatientOption } from '../../domain/patient';
++import { t } from '../../intl';
++import { CreatePatientDialog } from '../dispensary-patient-search/CreatePatientDialog';
++import {
++  POPULATION,
++  criteriaFromOneBox,
++  searchOneBox,
++  type DemoPatient,
++} from '../dispensary-patient-search/patients';
++import {
++  centralReachable,
++  isCentralSite,
++} from '../dispensary-patient-search/siteSettings';
++import {
++  recordById as standardRecordById,
++  upsertSimpleDispense,
++} from '../dispensary-patient-search/dispensingRecords';
++import {
++  CARE_LABEL,
++  DEFAULT_ADMIN_FEES,
++  MEDICINES,
++  PAYMENT_LABEL,
++  type CareType,
++  units,
++  createClinicClock,
++  displayCurrency,
++  formatMoney,
++  medicineById,
++  price,
++  seedRecords,
++  type DispenseRecord,
++  type Medicine,
++  type PaymentType,
++  type Recipient,
++} from './dispensingData';
++import { DIAGNOSES } from './diagnoses';
++import styles from './counter.module.css';
++
++/*
++ * THE COUNTER SCREEN (counter-v2, 2026-12-12) — the flow Louisa settled in
++ * the plain-HTML sandbox, built from the app's own parts:
++ *
++ *   Dispensing records → New dispensing record → two big buttons (Unnamed
++ *   patient / Find a patient) and today's patients → ONE page: patient card,
++ *   Paid by, diagnosis, medicines, cart → receipt → Next patient.
++ *
++ * No steps, no tiles. Diagnosis and medicines are type-to-filter lists that
++ * are already open; picking a diagnosis jumps to the medicines; picking a
++ * medicine opens a small window for the amount with the stock on hand.
++ */
++
++/** A patient as this screen keeps one: the search row plus contact fields. */
++type CounterPatient = PatientOption & { address1?: string; phone?: string };
++
++interface CartLine {
++  medicine: Medicine;
++  qty: number;
++}
++
++interface Receipt {
++  number: string;
++  /** Which kind of save this was: a new visit, more added, or an edit. */
++  kind: 'new' | 'added' | 'edited';
++  record: DispenseRecord;
++  care: CareType;
++  at: string;
++  who: string;
++  code?: string;
++  /** Who it was for, shown under the name as on the visit. */
++  patient: CounterPatient | null;
++  payment: PaymentType;
++  diagnoses: string[];
++  lines: {
++    name: string;
++    unit: string;
++    qty: number;
++    unitPrice: number;
++    cost: number;
++  }[];
++  /** The medicines alone, before the visit fee. */
++  medicines: number;
++  fee: number;
++  total: number;
++}
++
++/* The admin fee hangs on the patient type: 10,000 kip outpatient, 30,000
++   inpatient at a health centre (a district hospital charges 30,000 / 100,000;
++   set per store). */
++const feeFor = (care: CareType) => DEFAULT_ADMIN_FEES[care];
++const CARES: CareType[] = ['outpatient', 'inpatient'];
++const PAYMENTS: PaymentType[] = ['cash', 'govt-insurance', 'private-insurance'];
++
++/* A–Z in the page language's own alphabet: with <html lang="lo"> Lao names
++   sort in Lao order (by consonant, past a leading vowel sign). */
++const isLao = () => locale() === 'lo';
++/** A whole count, in the app's own number style. */
++const count = (n: number) => displayNumber(n, 0).text;
++const collator = () =>
++  new Intl.Collator(isLao() ? 'lo' : 'en', {
++    sensitivity: 'base',
++    numeric: true,
++  });
++/* The name as it shows on screen: Lao when Lao is on and the dictionary has
++   one (diagnoses do; medicine names stay in English, as on the packs). */
++const shownName = (name: string) => (isLao() ? (toLao(name) ?? name) : name);
++
++/* Typed text, or its letters in order — "malria" finds Malaria. */
++const fits = (name: string, typed: string) => {
++  const n = name.toLowerCase();
++  const t = typed.trim().toLowerCase();
++  if (!t || n.includes(t)) return true;
++  if (t.length < 3) return false;
++  let at = 0;
++  for (const ch of t.replace(/\s/g, '')) {
++    at = n.indexOf(ch, at);
++    if (at < 0) return false;
++    at++;
++  }
++  return true;
++};
++
++/* Best matches first: starts with what was typed, then contains it, then
++   its initials ("ors" → Oral Rehydration Salts), then letters in order. */
++const matchRank = (name: string, typed: string) => {
++  const n = name.toLowerCase();
++  const t = typed.trim().toLowerCase();
++  if (!t || n.startsWith(t)) return 0;
++  if (n.includes(t)) return 1;
++  const initials = n
++    .split(/[\s/,+-]+/)
++    .map(w => w[0] ?? '')
++    .join('');
++  if (initials.startsWith(t.replace(/\s/g, ''))) return 2;
++  return 3;
++};
++/* Typing finds a name by its English or its Lao, whichever is typed. */
++const rankAny = (name: string, typed: string) => {
++  const lao = toLao(name);
++  return Math.min(matchRank(name, typed), lao ? matchRank(lao, typed) : 3);
++};
++const byMatch = (typed: string) => (a: string, b: string) =>
++  rankAny(a, typed) - rankAny(b, typed) ||
++  collator().compare(shownName(a), shownName(b));
++/* A press on a list row keeps the focus in its box. Otherwise the box
++   blurs first, the cart springs back open, the list jumps, and on a touch
++   screen the tap lands on the wrong row or on nothing. */
++const keepFocus = (e: Event) => e.preventDefault();
++
++const fitsOrInitials = (name: string, typed: string) => {
++  const lao = toLao(name);
++  return (
++    fits(name, typed) ||
++    (!!lao && lao.includes(typed.trim())) ||
++    rankAny(name, typed) === 2
++  );
++};
++
++const nameOf = (recipient: Recipient) =>
++  recipient.kind === 'patient'
++    ? recipient.patient.name
++    : (recipient.name ?? 'Unnamed patient');
++
++const firstLast = (p: CounterPatient) =>
++  p.firstName && p.lastName ? `${p.firstName} ${p.lastName}` : p.name;
++
++/* Breaks long names after a slash, never mid-word. */
++const slashBreaks = (name: string): JSX.Element =>
++  name.split(/(?<=\/)/).map((part, i, all) => (
++    <>
++      {part}
++      {i < all.length - 1 ? <wbr /> : null}
++    </>
++  ));
++
++/* The day's counter dispenses, shared with the Standard records list. */
++const session = Date.now().toString(36);
++let seeded: DispenseRecord[] | undefined;
++const diagnosesById = new Map<string, string[]>([
++  ['d1', ['Upper respiratory infection']],
++  ['d2', ['Acute diarrhoea']],
++]);
++/* The audit log, as open mSupply's Log tab keeps it: one row per event —
++   date, time, user, event, and what changed ("Paid by: Cash to Government
++   insurance"). Kept for the day. The user is the prototype's signed-in user
++   (see prototypes.tsx). */
++const USER = 'cinthasone';
++interface LogChange {
++  label: string;
++  from?: string;
++  to?: string;
++}
++interface LogEntry {
++  at: Date;
++  by: string;
++  event: 'Created' | 'Verified' | 'Edited' | 'Medicines added';
++  changes: LogChange[];
++}
++const logsById = new Map<string, LogEntry[]>();
++const qtyText = (id: string, qty: number) => {
++  const m = medicineById(id);
++  return `${count(qty)} ${m.unit}${qty === 1 ? '' : 's'}`;
++};
++const lineChange = (id: string, qty: number): LogChange => ({
++  label: medicineById(id).name,
++  to: qtyText(id, qty),
++});
++/* "09:14" today. */
++const dayAt = (hhmm: string) => {
++  const [, hh, mm] = /(\d{1,2}):(\d{2})$/.exec(hhmm) ?? [];
++  const when = new Date();
++  if (hh && mm) when.setHours(Number(hh), Number(mm), 0, 0);
++  return when;
++};
++/* A dispense is created and verified in one go at the counter, so it logs
++   both, as a prescription does. */
++const dispensedLog = (at: Date, changes: LogChange[]): LogEntry[] => [
++  { at, by: USER, event: 'Created', changes },
++  { at, by: USER, event: 'Verified', changes: [] },
++];
++/* A record dispensed before this screen opened: its first entries. */
++const logOf = (record: DispenseRecord): LogEntry[] =>
++  logsById.get(record.id) ??
++  dispensedLog(
++    dayAt(record.at),
++    record.lines.map(l =>
++      lineChange(
++        l.medicineId,
++        l.amounts.reduce((x, y) => x + y, 0)
++      )
++    )
++  );
++const addLog = (id: string, entries: LogEntry[], before: LogEntry[]) =>
++  logsById.set(id, [...before, ...entries]);
++/* A record from before today's screen has no diagnosis kept with it: give
++   it the one its first medicine is for, so a dispensed record always has
++   one (it is required). */
++const DX_FOR_USE: Partial<Record<Medicine['use'], string>> = {
++  antibiotic: 'Upper respiratory infection',
++  antimalarial: 'Malaria',
++  dewormer: 'Worm infestation',
++  chronic: 'Hypertension',
++  pain: 'Headache',
++  vitamin: 'Malnutrition',
++  diarrhoea: 'Acute diarrhoea',
++  stomach: 'Gastritis',
++  skin: 'Skin infection',
++  injection: 'Pneumonia',
++  test: 'Fever, cause unknown',
++  supply: 'Wound or injury',
++};
++const diagnosesOf = (record: DispenseRecord): string[] => {
++  const kept = diagnosesById.get(record.id);
++  if (kept?.length) return kept;
++  const first = record.lines[0] && medicineById(record.lines[0].medicineId);
++  return [(first && DX_FOR_USE[first.use]) || 'Fever, cause unknown'];
++};
++const toStandardList = (record: DispenseRecord) => {
++  const [, hh, mm] = /(\d{1,2}):(\d{2})$/.exec(record.at) ?? [];
++  const when = new Date();
++  if (hh && mm) when.setHours(Number(hh), Number(mm), 0, 0);
++  upsertSimpleDispense({
++    key: `${session}-${record.id}`,
++    targetId: record.standardId,
++    when: when.toISOString(),
++    // The list numbers patients its own way: it goes by the name here, and a
++    // record of its own keeps its own patient.
++    patientId: record.standardId
++      ? (standardRecordById(record.standardId)?.patientId ?? '')
++      : '',
++    name: nameOf(record.recipient),
++    cancelled: false,
++    care: record.visit?.care,
++    adminFee: record.visit?.adminFee,
++    lines: record.lines.map(line => {
++      const m = medicineById(line.medicineId);
++      return {
++        name: m.name,
++        code: m.code,
++        unit: m.unit.charAt(0).toUpperCase() + m.unit.slice(1),
++        units: line.amounts.reduce((a, b) => a + b, 0),
++      };
++    }),
++  });
++};
++const todaysRecords = () => {
++  if (!seeded) {
++    seeded = seedRecords().filter(
++      r => r.source === 'clinic' && r.via === 'counter' && !r.cancelledAt
++    );
++    seeded.forEach(toStandardList);
++  }
++  return seeded;
++};
++
++type Screen = 'start' | 'visit' | 'receipt';
++
++/* Standard-list rows made here carry this key, so a row pressed there opens
++   this screen's own record. */
++const ownKey = (record: DispenseRecord) => `hc-${session}-${record.id}`;
++/** The prescription number the dispensing records list shows for it. */
++const numberOf = (record: DispenseRecord) =>
++  String(
++    standardRecordById(record.standardId ?? ownKey(record))?.invoiceNumber ??
++      record.id
++  );
++
++export const CounterScreen = (props: {
++  /** Back from the start screen: the dispensing records list. */
++  onRecords: () => void;
++  /** A row pressed on the dispensing records list: opened here to edit. */
++  editRecord?: DispenseRecord;
++}) => {
++  /* Prices in the prototype's chosen currency while open, as the pad does. */
++  const previousCurrency = homeCurrency();
++  createEffect(() => setHomeCurrency(displayCurrency()));
++  onCleanup(() => setHomeCurrency(previousCurrency));
++
++  const clock = createClinicClock(9 * 60 + 24);
++  const [records, setRecords] = createSignal<DispenseRecord[]>(todaysRecords());
++  const [screen, setScreen] = createSignal<Screen>('start');
++
++  // ─── The visit ──────────────────────────────────────────────────────────
++  const [patient, setPatient] = createSignal<CounterPatient | null>(null);
++  const [payment, setPayment] = createSignal<PaymentType | null>(null);
++  const [care, setCare] = createSignal<CareType>('outpatient');
++  /** A finished record opened again: Dispense saves over it. */
++  const [editing, setEditing] = createSignal<DispenseRecord | null>(null);
++  /* A finished record opens read-only: nothing changes until Edit. */
++  const [locked, setLocked] = createSignal(false);
++  const [diagnoses, setDiagnoses] = createSignal<string[]>([]);
++  const [cart, setCart] = createSignal<CartLine[]>([]);
++  const [addingTo, setAddingTo] = createSignal<DispenseRecord | null>(null);
++  const [payError, setPayError] = createSignal(false);
++  const [dxError, setDxError] = createSignal(false);
++  const [receipt, setReceipt] = createSignal<Receipt | null>(null);
++  const [logOpen, setLogOpen] = createSignal(false);
++  /* Exit visit: back to the Dispensing list. Asks first when leaving would
++     drop medicines already picked or an edit in progress. */
++  const [exitAsk, setExitAsk] = createSignal(false);
++  const exitVisit = () =>
++    cart().length || editing() ? setExitAsk(true) : props.onRecords();
++
++  const startVisit = (p: CounterPatient | null) => {
++    setPatient(p);
++    setPayment(null);
++    setCare('outpatient');
++    setDiagnoses([]);
++    setCart([]);
++    setAddingTo(null);
++    setEditing(null);
++    setLocked(false);
++    setPayError(false);
++    setDxError(false);
++    setScreen('visit');
++  };
++  /* Who a record was for. A record from the list is matched by the name it
++     shows there: the list and the patient search number people differently. */
++  const patientOf = (record: DispenseRecord): CounterPatient | null => {
++    const rx = record.standardId
++      ? standardRecordById(record.standardId)
++      : undefined;
++    if (rx && !records().includes(record)) {
++      const name = rx.otherPartyName;
++      return (
++        (POPULATION.find(p => p.name === name) as CounterPatient | undefined) ??
++        (name && name !== 'Unnamed patient'
++          ? ({ id: rx.patientId ?? '', name, code: '' } as CounterPatient)
++          : null)
++      );
++    }
++    return record.recipient.kind === 'patient'
++      ? record.recipient.patient
++      : null;
++  };
++  /** Open a finished record, everything filled in: read-only unless
++      `unlocked` (the receipt's Edit goes straight to changing it). */
++  const openEdit = (record: DispenseRecord, unlocked = false) => {
++    const own =
++      records().find(
++        r => ownKey(r) === record.standardId || r.id === record.id
++      ) ?? record;
++    startVisit(patientOf(own));
++    setPayment(own.visit?.payment ?? null);
++    setCare(own.visit?.care ?? 'outpatient');
++    setDiagnoses(diagnosesOf(own));
++    setCart(
++      own.lines.map(l => ({
++        medicine: medicineById(l.medicineId),
++        qty: l.amounts.reduce((a, b) => a + b, 0),
++      }))
++    );
++    setEditing(own);
++    setLocked(!unlocked);
++  };
++  if (props.editRecord) openEdit(props.editRecord);
++
++  // ─── Diagnosis: a type-to-filter list, A–Z ──────────────────────────────
++  const [dxText, setDxText] = createSignal('');
++  const [dxOpen, setDxOpen] = createSignal(false);
++  const [dxActive, setDxActive] = createSignal(0);
++  let dxInput: HTMLInputElement | undefined;
++  const dxNames = () => DIAGNOSES.map(d => d.name);
++  const dxShown = () =>
++    dxNames()
++      .filter(d => fitsOrInitials(d, dxText()) && !diagnoses().includes(d))
++      .sort(byMatch(dxText()));
++  /* Whether Enter takes the highlighted diagnosis (rather than moving on). */
++  const dxPicking = () =>
++    !!dxText().trim() || dxActive() > 0 || !diagnoses().length;
++  const dxListed = () =>
++    dxNames().some(d => d.toLowerCase() === dxText().trim().toLowerCase());
++  const addDx = (name: string) => {
++    setDiagnoses([...diagnoses(), name]);
++    setDxText('');
++    setDxOpen(false);
++    setDxError(false);
++    // Picking a diagnosis jumps straight to the medicines, their list open.
++    queueMicrotask(() => focusMeds(true));
++  };
++  const removeDx = (name: string) =>
++    setDiagnoses(diagnoses().filter(d => d !== name));
++
++  // ─── Medicines: a type-to-filter list, A–Z ──────────────────────────────
++  const [medText, setMedText] = createSignal('');
++  const [medOpen, setMedOpen] = createSignal(false);
++  const [medActive, setMedActive] = createSignal(0);
++  let medInput: HTMLInputElement | undefined;
++  const focusMeds = (open: boolean) => {
++    medInput?.focus();
++    setMedActive(0);
++    setMedOpen(open);
++  };
++  /* By name or item code, as the real item search does. First letters
++     ("pt" → Paracetamol tablet) only when nothing matches by name: with the
++     catalogue's long names they otherwise drag in test kits and TB tablets. */
++  const medsShown = () => {
++    const typed = medText().trim().toLowerCase();
++    /* Typo-tolerant matching ("letters in order") only when nothing
++       matches as typed: with the catalogue's long names it matches almost
++       anything ("artem" found Paracetamol tablet). */
++    const byText = MEDICINES.filter(
++      m =>
++        !typed ||
++        m.name.toLowerCase().includes(typed) ||
++        (!!typed && m.code.toLowerCase().startsWith(typed)) ||
++        (toLao(m.name) ?? '').includes(medText().trim())
++    );
++    const found = byText.length
++      ? byText
++      : MEDICINES.filter(m => fitsOrInitials(m.name, medText()));
++    return found.sort((a, b) => byMatch(medText())(a.name, b.name));
++  };
++  const inCart = (m: Medicine) => cart().find(l => l.medicine.id === m.id);
++
++  // ─── The amount window ──────────────────────────────────────────────────
++  const [amountFor, setAmountFor] = createSignal<Medicine | null>(null);
++  const [amountText, setAmountText] = createSignal('');
++  const [amountError, setAmountError] = createSignal('');
++  /* The dialog focuses the amount box itself when it opens. */
++  const amountField = createFocusTarget();
++  const pickMedicine = (m: Medicine) => {
++    setMedText('');
++    setMedOpen(false);
++    setAmountFor(m);
++    setAmountText(inCart(m) ? String(inCart(m)!.qty) : '');
++    setAmountError('');
++  };
++  const closeAmount = () => {
++    setAmountFor(null);
++    setTimeout(() => focusMeds(true), 120);
++  };
++  const addAmount = () => {
++    const m = amountFor();
++    if (!m) return;
++    const qty = Number(amountText());
++    if (!qty || qty < 0) return setAmountError('Enter how many');
++    if (qty > m.stockOnHand)
++      return setAmountError(`Only ${count(m.stockOnHand)} ${m.unit}s in stock`);
++    setCart(
++      inCart(m)
++        ? cart().map(l => (l.medicine.id === m.id ? { ...l, qty } : l))
++        : [...cart(), { medicine: m, qty }]
++    );
++    closeAmount();
++  };
++
++  // ─── Totals and Dispense ────────────────────────────────────────────────
++  const lineCost = (l: CartLine) => l.qty * price(l.medicine.unitCost);
++  const fee = () => (addingTo() || !cart().length ? 0 : price(feeFor(care())));
++  /* ONE visit fee per visit (Laos notes, W8): a flat charge whatever the
++     medicines, its amount set by the patient type — 10,000 kip outpatient,
++     30,000 inpatient at a health centre. Not charged with no medicines, nor
++     again when more is added to the same visit. */
++  const feeLabel = (c: CareType) =>
++    c === 'inpatient' ? 'Inpatient visit fee' : 'Outpatient visit fee';
++  const total = () => cart().reduce((n, l) => n + lineCost(l), 0) + fee();
++  const missing = () =>
++    [!payment() && 'Paid by', !diagnoses().length && 'diagnosis'].filter(
++      Boolean
++    ) as string[];
++  /* What is still missing shows on the button in orange from the start, so
++     it hints what to fill in next. */
++  const dispenseLabel = () =>
++    missing().length
++      ? `Choose ${missing().join(' and ')}`
++      : editing()
++        ? 'Save changes'
++        : 'Dispense';
++
++  const dispense = () => {
++    if (missing().length) {
++      setPayError(!payment());
++      setDxError(!diagnoses().length);
++      if (payment()) dxInput?.focus();
++      return;
++    }
++    if (!cart().length) return;
++    const p = patient();
++    const lines = cart().map(l => ({
++      medicineId: l.medicine.id,
++      amounts: [l.qty],
++    }));
++    let record: DispenseRecord;
++    const added = addingTo();
++    const edited = editing();
++    /* The clinic clock, as record times use, so the log reads in order. */
++    const now = dayAt(clock.stamp(3));
++    const lineQty = (r: DispenseRecord) =>
++      new Map(
++        r.lines.map(l => [l.medicineId, l.amounts.reduce((a, b) => a + b, 0)])
++      );
++    /* What a save changed, field by field, for the log. */
++    const changesFrom = (old: DispenseRecord): LogChange[] => {
++      const out: LogChange[] = [];
++      const oldP = patientOf(old);
++      const newP = patient();
++      const who = (x: CounterPatient | null) =>
++        x ? firstLast(x) : 'Unnamed patient';
++      if (who(oldP) !== who(newP))
++        out.push({ label: 'Patient', from: who(oldP), to: who(newP) });
++      const oldCare = old.visit?.care ?? 'outpatient';
++      if (oldCare !== care())
++        out.push({
++          label: 'Patient type',
++          from: CARE_LABEL[oldCare],
++          to: CARE_LABEL[care()],
++        });
++      if (old.visit?.payment !== payment())
++        out.push({
++          label: 'Paid by',
++          from: old.visit?.payment
++            ? PAYMENT_LABEL[old.visit.payment]
++            : undefined,
++          to: PAYMENT_LABEL[payment()!],
++        });
++      const oldDx = diagnosesOf(old);
++      if (oldDx.join() !== diagnoses().join())
++        out.push({
++          label: 'Diagnosis',
++          from: oldDx.join(', ') || undefined,
++          to: diagnoses().join(', '),
++        });
++      const was = lineQty(old);
++      cart().forEach(l => {
++        const before = was.get(l.medicine.id);
++        if (before !== l.qty)
++          out.push({
++            label: l.medicine.name,
++            from:
++              before === undefined ? undefined : qtyText(l.medicine.id, before),
++            to: qtyText(l.medicine.id, l.qty),
++          });
++      });
++      was.forEach((qty, id) => {
++        if (!cart().some(l => l.medicine.id === id))
++          out.push({ label: medicineById(id).name, from: qtyText(id, qty) });
++      });
++      return out;
++    };
++    const visit = {
++      care: care(),
++      payment: payment()!,
++      adminFee: feeFor(care()),
++    };
++    if (added) {
++      record = { ...added, lines: [...added.lines, ...lines] };
++      setRecords(records().map(r => (r.id === added.id ? record : r)));
++    } else if (edited) {
++      record = {
++        ...edited,
++        recipient: p ? { kind: 'patient', patient: p } : edited.recipient,
++        visit,
++        lines,
++      };
++      if (records().some(r => r.id === edited.id))
++        setRecords(records().map(r => (r.id === edited.id ? record : r)));
++    } else {
++      record = {
++        id: String(5225 + records().length),
++        at: clock.stamp(),
++        recipient: p ? { kind: 'patient', patient: p } : { kind: 'generic' },
++        source: 'clinic',
++        via: 'counter',
++        visit,
++        lines,
++      };
++      setRecords([...records(), record]);
++    }
++    if (added)
++      addLog(
++        record.id,
++        [
++          {
++            at: now,
++            by: USER,
++            event: 'Medicines added',
++            changes: lines.map(l => lineChange(l.medicineId, l.amounts[0])),
++          },
++        ],
++        logOf(added)
++      );
++    else if (edited) {
++      const changes = changesFrom(edited);
++      if (changes.length)
++        addLog(
++          record.id,
++          [{ at: now, by: USER, event: 'Edited', changes }],
++          logOf(edited)
++        );
++    } else
++      addLog(
++        record.id,
++        dispensedLog(
++          dayAt(record.at),
++          cart().map(l => lineChange(l.medicine.id, l.qty))
++        ),
++        []
++      );
++    seeded = records();
++    diagnosesById.set(record.id, diagnoses());
++    toStandardList(record);
++    setReceipt({
++      number: numberOf(record),
++      kind: added ? 'added' : edited ? 'edited' : 'new',
++      record,
++      care: care(),
++      at: localisedDateTime(new Date()),
++      who: p ? firstLast(p) : 'Unnamed patient',
++      code: p?.code,
++      patient: p,
++      payment: payment()!,
++      diagnoses: diagnoses(),
++      lines: cart().map(l => ({
++        name: l.medicine.name,
++        unit: l.medicine.unit,
++        qty: l.qty,
++        unitPrice: price(l.medicine.unitCost),
++        cost: lineCost(l),
++      })),
++      medicines: cart().reduce((n, l) => n + lineCost(l), 0),
++      fee: fee(),
++      total: total(),
++    });
++    setScreen('receipt');
++  };
++
++  // ─── Find a patient ─────────────────────────────────────────────────────
++  const [findText, setFindText] = createSignal('');
++  const [findActive, setFindActive] = createSignal(-1);
++  const found = () => searchOneBox(findText()).slice(0, 50);
++  /* Today's patients: each named patient seen today once, latest first, as
++     the patient search shows them. Unnamed visits have no one to pick. */
++  const todayRows = (): DemoPatient[] => {
++    const seen = new Set<string>();
++    const out: DemoPatient[] = [];
++    for (const record of [...records()].reverse()) {
++      const p = patientOf(record);
++      if (!p || seen.has(p.name)) continue;
++      seen.add(p.name);
++      out.push((POPULATION.find(x => x.name === p.name) ?? p) as DemoPatient);
++    }
++    return out.slice(0, 8);
++  };
++  const searching = () => !!findText().trim();
++  const [createOpen, setCreateOpen] = createSignal(false);
++
++  // ─── Edit patient ───────────────────────────────────────────────────────
++  /* Open mSupply's own patient form, in edit mode: the same window as New
++     patient, filled in with this patient. */
++  const [editOpen, setEditOpen] = createSignal(false);
++  const savePatient = (changed: DemoPatient) => {
++    const at = POPULATION.findIndex(p => p.id === changed.id);
++    if (at >= 0) POPULATION[at] = changed;
++    setPatient(changed);
++    setEditOpen(false);
++  };
++
++  // ─── Keyboard: arrows move the highlight, Enter takes it ────────────────
++  /** Up/Down within a list of `count` rows; true when the key was used. */
++  const arrow = (
++    e: KeyboardEvent,
++    count: number,
++    get: () => number,
++    set: (n: number) => void
++  ) => {
++    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return false;
++    e.preventDefault();
++    if (!count) return true;
++    set((get() + (e.key === 'ArrowDown' ? 1 : count - 1)) % count);
++    queueMicrotask(() =>
++      document
++        .querySelector<HTMLElement>(`.${styles.canvas} [data-active]`)
++        ?.scrollIntoView({ block: 'nearest' })
++    );
++    return true;
++  };
++  const focusDx = () => {
++    dxInput?.focus();
++    setDxActive(0);
++    setDxOpen(true);
++  };
++  /* Each screen puts the cursor where the next press belongs, so the whole
++     visit runs on the keyboard: Enter, type, Enter, type, Enter… */
++  const focusFor = (s: Screen) => {
++    const q = (sel: string) =>
++      document.querySelector<HTMLElement>(`.${styles.canvas} ${sel}`);
++    if (s === 'start') {
++      setFindActive(findText().trim() ? 0 : -1);
++      q(`.${styles.search} input`)?.focus();
++    }
++    if (s === 'receipt') q(`.${styles.next}`)?.focus();
++    if (s === 'visit') {
++      if (!payment()) q(`[aria-label="Paid by"] button`)?.focus();
++      else if (!diagnoses().length) focusDx();
++      else focusMeds(true);
++    }
++  };
++  createEffect(() => {
++    const s = screen();
++    // Straight away, so a quick second Enter lands on the new screen.
++    queueMicrotask(() => focusFor(s));
++  });
++  /* Ctrl/⌘+Enter dispenses from anywhere on the visit. */
++  const onVisitKey = (e: KeyboardEvent) => {
++    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
++      e.preventDefault();
++      dispense();
++    }
++  };
++  /* Paid by: arrows move between the choices, as radios do. */
++  const onPayKey = (e: KeyboardEvent, i: number) => {
++    const step =
++      e.key === 'ArrowRight' || e.key === 'ArrowDown'
++        ? 1
++        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
++          ? -1
++          : 0;
++    if (!step) return;
++    e.preventDefault();
++    const btns = (e.currentTarget as HTMLElement).parentElement!.children;
++    (btns[(i + step + btns.length) % btns.length] as HTMLElement).focus();
++  };
++  /* Amount window: digits typed before the box has focus still count, so a
++     quick "ors ⏎ 12 ⏎" never loses the 12. */
++  const amountKeys = (e: KeyboardEvent) => {
++    if (!amountFor() || e.ctrlKey || e.metaKey || e.altKey) return;
++    const box = document.activeElement;
++    if (box instanceof HTMLInputElement && box.inputMode === 'numeric') return;
++    if (/^[0-9]$/.test(e.key)) {
++      e.preventDefault();
++      setAmountText(amountText() + e.key);
++      setAmountError('');
++    } else if (e.key === 'Backspace') {
++      e.preventDefault();
++      setAmountText(amountText().slice(0, -1));
++    } else if (e.key === 'Enter' && !(box instanceof HTMLButtonElement)) {
++      e.preventDefault();
++      addAmount();
++    }
++  };
++  document.addEventListener('keydown', amountKeys, true);
++  onCleanup(() => document.removeEventListener('keydown', amountKeys, true));
++
++  /* Tablet: when the on-screen keypad opens it takes half the screen. Keep
++     the box being typed in at the top, with its list showing below it. */
++  const keepInView = (el: HTMLElement) => {
++    const field = el.closest<HTMLElement>(`.${styles.field}`) ?? el;
++    const go = () =>
++      field.scrollIntoView({ block: 'start', behavior: 'smooth' });
++    setTimeout(go, 60);
++    setTimeout(go, 400); // again once the keypad has finished sliding up
++  };
++  const onViewport = () => {
++    const el = document.activeElement as HTMLElement | null;
++    if (el?.matches('input') && el.closest(`.${styles.visitCol}`))
++      keepInView(el);
++  };
++  window.visualViewport?.addEventListener('resize', onViewport);
++  onCleanup(() =>
++    window.visualViewport?.removeEventListener('resize', onViewport)
++  );
++
++  // ─── Header ─────────────────────────────────────────────────────────────
++  /* The app's own breadcrumb, as on a dispensing record: "Dispensing" is
++     the way back to the list; the last crumb is where you are. A new visit
++     goes Dispensing › New › the patient, its middle crumb back to the start. */
++  const crumbs = () => {
++    const list = { label: t('dispensing'), onClick: props.onRecords };
++    const r = receipt();
++    if (screen() === 'receipt' && r) return [list, { label: r.number }];
++    const record = editing() ?? addingTo();
++    if (screen() === 'visit' && record)
++      return [list, { label: numberOf(record) }];
++    if (screen() === 'visit')
++      return [
++        list,
++        { label: 'New dispensing record', onClick: () => setScreen('start') },
++        { label: patient() ? firstLast(patient()!) : 'Unnamed patient' },
++      ];
++    return [list, { label: 'New dispensing record' }];
++  };
++
++  /* Close an open list when the press lands outside it. */
++  const outside = (e: PointerEvent) => {
++    const el = e.target as HTMLElement;
++    // The prototype's comment tools (and comment mode) leave lists open, so
++    // an open list can be commented on.
++    if (
++      el.closest('[data-feedback-ui]') ||
++      document.documentElement.hasAttribute('data-commenting')
++    )
++      return;
++    if (!el.closest(`.${styles.dxWrap}`)) setDxOpen(false);
++    if (!el.closest(`.${styles.medWrap}`)) setMedOpen(false);
++  };
++  document.addEventListener('pointerdown', outside);
++  onCleanup(() => document.removeEventListener('pointerdown', outside));
++
++  return (
++    <Page
++      fillBody
++      header={
++        <Header>
++          <Breadcrumb crumbs={crumbs()} />
++          <Show when={screen() === 'visit' && editing()}>
++            <HeaderButtons>
++              <Button
++                variant="secondary"
++                icon={<ClockIcon />}
++                onClick={() => setLogOpen(true)}
++              >
++                Log
++              </Button>
++              <Show
++                when={locked()}
++                fallback={
++                  <Button
++                    variant="secondary"
++                    class={styles.danger}
++                    onClick={() => openEdit(editing()!)}
++                  >
++                    Cancel changes
++                  </Button>
++                }
++              >
++                <Button icon={<EditIcon />} onClick={() => setLocked(false)}>
++                  Edit
++                </Button>
++              </Show>
++            </HeaderButtons>
++          </Show>
++        </Header>
++      }
++    >
++      <div class={styles.canvas}>
++        {/* ─── START: unnamed, or search right here; today's patients below ─── */}
++        <Show when={screen() === 'start'}>
++          <div class={styles.start}>
++            <div class={styles.tiles}>
++              <button class={styles.tile} onClick={() => startVisit(null)}>
++                <span class={styles.tileIcon}>
++                  <UserIcon />
++                </span>
++                <span class={styles.tileTitle}>Unnamed patient</span>
++                <span class={styles.tileHint}>No patient record</span>
++              </button>
++              <div class={`${styles.tile} ${styles.searchTile}`}>
++                <span class={styles.tileTitle}>
++                  <SearchIcon /> Find a patient
++                </span>
++                <div class={styles.search}>
++                  <TextField
++                    label="Find a patient"
++                    hideLabel
++                    width="full"
++                    autocomplete="off"
++                    placeholder="Name, ID or birth date — e.g. Khamla, or NHF0312"
++                    value={findText()}
++                    endAction={
++                      <Show when={findText()}>
++                        <IconButton
++                          icon={<CloseIcon />}
++                          label="Clear"
++                          onClick={() => {
++                            setFindText('');
++                            setFindActive(-1);
++                          }}
++                        />
++                      </Show>
++                    }
++                    onInput={e => {
++                      setFindText(e.currentTarget.value);
++                      setFindActive(e.currentTarget.value.trim() ? 0 : -1);
++                    }}
++                    onKeyDown={e => {
++                      const rows = searching()
++                        ? found().length
++                        : todayRows().length;
++                      if (e.key === 'ArrowDown' && findActive() < 0) {
++                        e.preventDefault();
++                        return setFindActive(0);
++                      }
++                      if (arrow(e, rows, findActive, setFindActive)) return;
++                      if (e.key === 'Escape') {
++                        setFindText('');
++                        setFindActive(-1);
++                      }
++                      if (e.key !== 'Enter') return;
++                      e.preventDefault();
++                      if (searching()) {
++                        const p = found()[findActive()];
++                        if (p) startVisit(p);
++                      } else if (findActive() >= 0)
++                        startVisit(todayRows()[findActive()]);
++                      // Nothing typed: Enter starts an unnamed patient.
++                      else startVisit(null);
++                    }}
++                  />
++                </div>
++                <Button
++                  variant="ghost"
++                  icon={<PlusCircleIcon />}
++                  onClick={() => setCreateOpen(true)}
++                >
++                  New patient
++                </Button>
++              </div>
++            </div>
++
++            <Show
++              when={searching()}
++              fallback={
++                <>
++                  <div class={styles.sectionHead}>
++                    <b>Today's patients</b>
++                    <span class={styles.muted}>
++                      (press one to start a new visit for them)
++                    </span>
++                  </div>
++                  <div class={styles.tableBox}>
++                    <table class={styles.table}>
++                      <thead>
++                        <tr>
++                          <th>Patient ID</th>
++                          <th>First name</th>
++                          <th>Last name</th>
++                          <th>Date of birth</th>
++                          <th>Address</th>
++                        </tr>
++                      </thead>
++                      <tbody>
++                        <For each={todayRows()}>
++                          {(p, i) => (
++                            <tr
++                              class={styles.click}
++                              tabindex="0"
++                              data-active={i() === findActive() || undefined}
++                              onClick={() => startVisit(p)}
++                              onKeyDown={e => {
++                                if (e.key === 'Enter' || e.key === ' ') {
++                                  e.preventDefault();
++                                  startVisit(p);
++                                }
++                              }}
++                            >
++                              <td class={styles.mono}>{p.code || '—'}</td>
++                              <td>{p.firstName ?? p.name}</td>
++                              <td>{p.lastName ?? ''}</td>
++                              <td>
++                                {p.dateOfBirth
++                                  ? localisedDate(p.dateOfBirth)
++                                  : ''}
++                              </td>
++                              <td class={styles.muted}>{p.address1 || '—'}</td>
++                            </tr>
++                          )}
++                        </For>
++                      </tbody>
++                    </table>
++                  </div>
++                </>
++              }
++            >
++              <div class={styles.sectionHead}>
++                <b>{`${found().length} found`}</b>
++              </div>
++              <div class={`${styles.tableBox} ${styles.scroll}`}>
++                <table class={styles.table}>
++                  <thead>
++                    <tr>
++                      <th>Patient ID</th>
++                      <th>First name</th>
++                      <th>Last name</th>
++                      <th>Date of birth</th>
++                      <th>Address</th>
++                    </tr>
++                  </thead>
++                  <tbody>
++                    <For
++                      each={found()}
++                      fallback={
++                        <tr>
++                          <td colSpan={5}>No matching patients.</td>
++                        </tr>
++                      }
++                    >
++                      {(p: DemoPatient, i) => (
++                        <tr
++                          class={styles.click}
++                          data-active={i() === findActive() || undefined}
++                          onClick={() => startVisit(p)}
++                        >
++                          <td class={styles.mono}>{p.code}</td>
++                          <td>{p.firstName}</td>
++                          <td>{p.lastName}</td>
++                          <td>
++                            {p.dateOfBirth ? localisedDate(p.dateOfBirth) : ''}
++                          </td>
++                          <td class={styles.muted}>{p.address1 || '—'}</td>
++                        </tr>
++                      )}
++                    </For>
++                  </tbody>
++                </table>
++              </div>
++            </Show>
++          </div>
++        </Show>
++
++        {/* ─── THE VISIT: one page ─── */}
++        <Show when={screen() === 'visit'}>
++          <div
++            class={styles.visit}
++            data-locked={locked() || undefined}
++            onKeyDown={e => !locked() && onVisitKey(e)}
++          >
++            {/* Patient details: full width, label over value, as a patient
++                record banner shows them. */}
++            <div
++              class={`${styles.patientCard} ${patient() ? '' : styles.patientCardPlain}`}
++            >
++              <Show
++                when={patient()}
++                fallback={
++                  <>
++                    <span class={`${styles.avatar} ${styles.avatarPlain}`}>
++                      <UserIcon />
++                    </span>
++                    <div class={styles.patientName}>
++                      <b>Unnamed patient</b>
++                      <span class={styles.muted}>No patient record</span>
++                    </div>
++                  </>
++                }
++              >
++                {p => (
++                  <>
++                    <span class={styles.avatar} aria-hidden="true">
++                      <UserIcon />
++                    </span>
++                    <div class={styles.patientName}>
++                      <b>{firstLast(p())}</b>
++                    </div>
++                    <dl class={styles.details}>
++                      <div>
++                        <dt>Patient code</dt>
++                        <dd class={styles.mono}>{p().code || '—'}</dd>
++                      </div>
++                      <div>
++                        <dt>Age</dt>
++                        <dd>
++                          {p().dateOfBirth
++                            ? getDisplayAge(p().dateOfBirth!)
++                            : '—'}
++                        </dd>
++                      </div>
++                      <div>
++                        <dt>Date of birth</dt>
++                        <dd>
++                          {p().dateOfBirth
++                            ? localisedDate(p().dateOfBirth!)
++                            : '—'}
++                        </dd>
++                      </div>
++                      <div>
++                        <dt>Sex</dt>
++                        <dd>{p().gender ? genderLabel(p().gender!) : '—'}</dd>
++                      </div>
++                      <div class={styles.detailWide}>
++                        <dt>Address</dt>
++                        <dd>{p().address1 || '—'}</dd>
++                      </div>
++                    </dl>
++                    <Show when={!locked()}>
++                      <Button
++                        variant="secondary"
++                        icon={<EditIcon />}
++                        onClick={() => setEditOpen(true)}
++                      >
++                        Edit patient
++                      </Button>
++                    </Show>
++                  </>
++                )}
++              </Show>
++            </div>
++
++            <div class={styles.visitCol}>
++              {/* A dispensed record: the visit as plain values, no input boxes
++                  (the app's read-only look); the grey around it says locked. */}
++              <Show
++                when={!locked()}
++                fallback={
++                  <section class={styles.summary}>
++                    <header class={styles.summaryHead}>
++                      <b>Visit</b>
++                      <span class={styles.lockedTag}>
++                        <LockIcon /> Read only. Press Edit to change it.
++                      </span>
++                    </header>
++                    <div class={styles.summaryGrid}>
++                      <LabelledValue label="Patient type" variant="field">
++                        {CARE_LABEL[care()]}
++                      </LabelledValue>
++                      <LabelledValue label="Paid by" variant="field">
++                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
++                      </LabelledValue>
++                      <LabelledValue
++                        label="Diagnosis"
++                        variant="field"
++                        class={styles.summaryWide}
++                      >
++                        {diagnoses().join(', ') || '—'}
++                      </LabelledValue>
++                    </div>
++                  </section>
++                }
++              >
++                <div class={styles.form}>
++                  {/* Patient type: sets the admin fee */}
++                  <div class={styles.field}>
++                    <span class={styles.label}>
++                      Patient type <span class={styles.req}>*</span>
++                    </span>
++                    <div
++                      class={styles.seg}
++                      role="radiogroup"
++                      aria-label="Patient type"
++                    >
++                      <For each={CARES}>
++                        {(c, i) => (
++                          <button
++                            role="radio"
++                            disabled={locked()}
++                            aria-checked={care() === c}
++                            onKeyDown={e => onPayKey(e, i())}
++                            onClick={() => setCare(c)}
++                          >
++                            <Show when={care() === c}>
++                              <CheckCircleIcon />
++                            </Show>
++                            {CARE_LABEL[c]}
++                          </button>
++                        )}
++                      </For>
++                    </div>
++                  </div>
++
++                  {/* Paid by */}
++                  <div
++                    class={styles.field}
++                    data-needed={payError() || undefined}
++                  >
++                    <span class={styles.label}>
++                      Paid by <span class={styles.req}>*</span>
++                    </span>
++                    <div
++                      class={styles.seg}
++                      role="radiogroup"
++                      aria-label="Paid by"
++                    >
++                      <For each={PAYMENTS}>
++                        {(p, i) => (
++                          <button
++                            role="radio"
++                            disabled={locked()}
++                            aria-checked={payment() === p}
++                            onKeyDown={e => onPayKey(e, i())}
++                            onClick={() => {
++                              setPayment(p);
++                              setPayError(false);
++                              queueMicrotask(() =>
++                                diagnoses().length ? focusMeds(true) : focusDx()
++                              );
++                            }}
++                          >
++                            <Show when={payment() === p}>
++                              <CheckCircleIcon />
++                            </Show>
++                            {PAYMENT_LABEL[p]}
++                          </button>
++                        )}
++                      </For>
++                    </div>
++                    <Show when={payError()}>
++                      <span class={styles.error}>Choose Paid by</span>
++                    </Show>
++                  </div>
++
++                  {/* Diagnosis */}
++                  <div
++                    class={`${styles.field} ${styles.grow}`}
++                    data-needed={dxError() || undefined}
++                  >
++                    <span class={styles.label}>
++                      Diagnosis <span class={styles.req}>*</span>
++                    </span>
++                    <div class={styles.dxWrap}>
++                      <div class={styles.dxBox}>
++                        <For each={diagnoses()}>
++                          {d => (
++                            <button
++                              class={styles.chip}
++                              disabled={locked()}
++                              onClick={() => removeDx(d)}
++                            >
++                              {locked() ? shownName(d) : `${shownName(d)} ✕`}
++                            </button>
++                          )}
++                        </For>
++                        <Show when={locked() && !diagnoses().length}>
++                          <span class={styles.muted}>None recorded</span>
++                        </Show>
++                        <input
++                          ref={dxInput}
++                          hidden={locked()}
++                          onBlur={() => setDxOpen(false)}
++                          class={styles.bareInput}
++                          autocomplete="off"
++                          placeholder={
++                            diagnoses().length
++                              ? 'Add another…'
++                              : 'Type or tap to choose…'
++                          }
++                          value={dxText()}
++                          onFocus={e => {
++                            setDxOpen(true);
++                            keepInView(e.currentTarget);
++                          }}
++                          onInput={e => {
++                            setDxText(e.currentTarget.value);
++                            setDxActive(0);
++                            setDxOpen(true);
++                          }}
++                          onKeyDown={e => {
++                            if (e.ctrlKey || e.metaKey) return;
++                            if (!dxOpen() && e.key === 'ArrowDown')
++                              setDxOpen(true);
++                            if (
++                              arrow(e, dxShown().length, dxActive, setDxActive)
++                            )
++                              return;
++                            if (e.key === 'Enter') {
++                              e.preventDefault();
++                              const typed = dxText().trim();
++                              const pick = dxShown()[dxActive()];
++                              if (typed || (dxOpen() && pick && dxPicking()))
++                                addDx(pick ?? typed);
++                              // Nothing typed and a diagnosis already in: on to medicines.
++                              else if (diagnoses().length) focusMeds(true);
++                            }
++                            if (
++                              e.key === 'Backspace' &&
++                              !dxText() &&
++                              diagnoses().length
++                            )
++                              removeDx(diagnoses()[diagnoses().length - 1]);
++                            if (e.key === 'Escape') setDxOpen(false);
++                          }}
++                        />
++                      </div>
++                      <Show when={dxOpen() && !locked()}>
++                        <div
++                          class={styles.list}
++                          onPointerDown={keepFocus}
++                          onMouseDown={keepFocus}
++                        >
++                          <For each={dxShown()}>
++                            {(d, i) => (
++                              <button
++                                data-active={
++                                  (i() === dxActive() && dxPicking()) ||
++                                  undefined
++                                }
++                                tabindex="-1"
++                                onPointerDown={keepFocus}
++                                onMouseDown={keepFocus}
++                                onClick={() => addDx(d)}
++                              >
++                                {shownName(d)}
++                              </button>
++                            )}
++                          </For>
++                          <Show when={dxText().trim() && !dxListed()}>
++                            <button
++                              class={styles.useTyped}
++                              onPointerDown={keepFocus}
++                              onMouseDown={keepFocus}
++                              onClick={() => addDx(dxText().trim())}
++                            >
++                              {`+ Use "${dxText().trim()}"`}
++                            </button>
++                          </Show>
++                        </div>
++                      </Show>
++                    </div>
++                    <Show when={dxError()}>
++                      <span class={styles.error}>Add a diagnosis</span>
++                    </Show>
++                  </div>
++                </div>
++              </Show>
++
++              {/* Medicines */}
++              <div class={styles.field} hidden={locked()}>
++                <span class={styles.label}>Medicines</span>
++                <div class={styles.medWrap}>
++                  <TextField
++                    ref={medInput}
++                    onBlur={() => setMedOpen(false)}
++                    label="Medicines"
++                    hideLabel
++                    width="full"
++                    autocomplete="off"
++                    placeholder="Type a medicine…"
++                    value={medText()}
++                    onFocus={e => {
++                      setMedOpen(true);
++                      keepInView(e.currentTarget);
++                    }}
++                    onInput={e => {
++                      setMedText(e.currentTarget.value);
++                      setMedActive(0);
++                      setMedOpen(true);
++                    }}
++                    onKeyDown={e => {
++                      if (e.ctrlKey || e.metaKey) return;
++                      if (!medOpen() && e.key === 'ArrowDown') setMedOpen(true);
++                      if (arrow(e, medsShown().length, medActive, setMedActive))
++                        return;
++                      if (e.key === 'Enter') {
++                        e.preventDefault();
++                        const pick = medsShown()[medActive()];
++                        if (
++                          medText().trim() ||
++                          (medActive() > 0 && medOpen())
++                        ) {
++                          if (pick) pickMedicine(pick);
++                        }
++                        // Nothing typed and something in the cart: Enter dispenses.
++                        else if (cart().length) dispense();
++                      }
++                      if (e.key === 'Escape') setMedOpen(false);
++                    }}
++                  />
++                  <Show when={medOpen()}>
++                    <div
++                      class={`${styles.list} ${styles.medList}`}
++                      onPointerDown={keepFocus}
++                      onMouseDown={keepFocus}
++                    >
++                      <For
++                        each={medsShown()}
++                        fallback={
++                          <p
++                            class={styles.muted}
++                          >{`No medicine matches "${medText()}".`}</p>
++                        }
++                      >
++                        {(m, i) => (
++                          <button
++                            class={styles.medRow}
++                            tabindex="-1"
++                            data-active={
++                              (i() === medActive() &&
++                                (!!medText().trim() || medActive() > 0)) ||
++                              undefined
++                            }
++                            onPointerDown={keepFocus}
++                            onMouseDown={keepFocus}
++                            onClick={() => pickMedicine(m)}
++                          >
++                            <span class={styles.medName}>
++                              <b>{slashBreaks(m.name)}</b>
++                              <Show when={inCart(m)}>
++                                <span class={styles.inCart}>✓ in cart</span>
++                              </Show>
++                            </span>
++                            <span class={styles.muted}>
++                              {`${count(m.stockOnHand)} ${m.unit}s`}
++                            </span>
++                          </button>
++                        )}
++                      </For>
++                    </div>
++                  </Show>
++                </div>
++              </div>
++            </div>
++
++            {/* Cart */}
++            <aside class={styles.cart}>
++              <div class={styles.cartTop}>
++                <b>
++                  <span>To dispense</span>
++                  {cart().length ? ` (${cart().length})` : ''}
++                </b>
++              </div>
++              <div class={styles.lines}>
++                <Show
++                  when={cart().length}
++                  fallback={<p class={styles.empty}>Nothing yet.</p>}
++                >
++                  <div class={`${styles.line} ${styles.lineHead}`}>
++                    <span>Item</span>
++                    <span>In stock</span>
++                    <span>Qty</span>
++                    <span>Price</span>
++                    <span />
++                  </div>
++                  <For each={cart()}>
++                    {l => (
++                      <div class={styles.line}>
++                        <span class={styles.lineName}>
++                          <b>{slashBreaks(l.medicine.name)}</b>
++                        </span>
++                        <span
++                          class={styles.soh}
++                          data-low={l.medicine.stockOnHand < 50 || undefined}
++                        >
++                          {count(l.medicine.stockOnHand)}
++                        </span>
++                        <button
++                          class={styles.qty}
++                          disabled={locked()}
++                          title="Change amount"
++                          onClick={() => pickMedicine(l.medicine)}
++                        >
++                          {l.qty}
++                        </button>
++                        <span>{formatMoney(lineCost(l))}</span>
++                        <button
++                          class={styles.remove}
++                          hidden={locked()}
++                          aria-label={`Remove ${l.medicine.name}`}
++                          onClick={() =>
++                            setCart(
++                              cart().filter(
++                                x => x.medicine.id !== l.medicine.id
++                              )
++                            )
++                          }
++                        >
++                          <TrashIcon />
++                        </button>
++                      </div>
++                    )}
++                  </For>
++                  <Show when={fee()}>
++                    <div class={styles.line}>
++                      <span class={styles.muted}>{CARE_LABEL[care()]}</span>
++                      <span />
++                      <span />
++                      <span>{formatMoney(fee())}</span>
++                      <span />
++                    </div>
++                  </Show>
++                </Show>
++              </div>
++              <div class={styles.cartFoot}>
++                <div class={styles.total}>
++                  <span>Total</span>
++                  <span>{formatMoney(total())}</span>
++                </div>
++                <div class={styles.cartActions} hidden={locked()}>
++                  <Button
++                    class={styles.dispense}
++                    data-warn={missing().length > 0 || undefined}
++                    disabled={!missing().length && !cart().length}
++                    icon={missing().length ? undefined : <CheckCircleIcon />}
++                    onClick={dispense}
++                  >
++                    {dispenseLabel()}
++                  </Button>
++                  <div class={styles.cartLinks}>
++                    <Show when={!editing()}>
++                      <Button variant="ghost" onClick={() => setCart([])}>
++                        Clear
++                      </Button>
++                    </Show>
++                    <Button
++                      variant="ghost"
++                      class={styles.exitVisit}
++                      onClick={exitVisit}
++                    >
++                      Exit visit
++                    </Button>
++                  </div>
++                </div>
++              </div>
++            </aside>
++          </div>
++        </Show>
++
++        {/* ─── RECEIPT ─── */}
++        <Show when={screen() === 'receipt' && receipt()}>
++          {r => (
++            <div class={styles.receipt}>
++              <div class={styles.receiptHead}>
++                <b>Nongbone Health Centre</b>
++                <span class={styles.muted}>{r().at}</span>
++              </div>
++              <div class={styles.receiptTitle}>
++                <CheckCircleIcon />
++                <span>{r().who}</span>
++              </div>
++              <Show when={r().patient}>
++                {p => (
++                  <dl class={styles.receiptPatient}>
++                    <div>
++                      <dt>Patient code</dt>
++                      <dd class={styles.mono}>{p().code || '—'}</dd>
++                    </div>
++                    <div>
++                      <dt>Age</dt>
++                      <dd>
++                        {p().dateOfBirth
++                          ? getDisplayAge(p().dateOfBirth!)
++                          : '—'}
++                      </dd>
++                    </div>
++                    <div>
++                      <dt>Date of birth</dt>
++                      <dd>
++                        {p().dateOfBirth
++                          ? localisedDate(p().dateOfBirth!)
++                          : '—'}
++                      </dd>
++                    </div>
++                    <div>
++                      <dt>Sex</dt>
++                      <dd>{p().gender ? genderLabel(p().gender!) : '—'}</dd>
++                    </div>
++                    <div>
++                      <dt>Address</dt>
++                      <dd>{p().address1 || '—'}</dd>
++                    </div>
++                  </dl>
++                )}
++              </Show>
++              {/* The visit's facts side by side, as one row of a table. */}
++              <dl class={styles.receiptMeta}>
++                <div>
++                  <dt>Patient type</dt>
++                  <dd>{CARE_LABEL[r().care]}</dd>
++                </div>
++                <div>
++                  <dt>Paid by</dt>
++                  <dd>{PAYMENT_LABEL[r().payment]}</dd>
++                </div>
++                <div>
++                  <dt>Diagnosis</dt>
++                  <dd>{r().diagnoses.map(shownName).join(', ')}</dd>
++                </div>
++              </dl>
++              <table class={styles.receiptTable}>
++                <thead>
++                  <tr>
++                    <th>Medicine</th>
++                    <th>Qty</th>
++                    <th class={styles.unitCol}>Unit price</th>
++                    <th>Amount</th>
++                  </tr>
++                </thead>
++                <tbody>
++                  <For each={r().lines}>
++                    {l => (
++                      <tr>
++                        <td>{slashBreaks(l.name)}</td>
++                        <td>{units(l.qty, l.unit)}</td>
++                        <td class={styles.unitCol}>
++                          {formatMoney(l.unitPrice)}
++                        </td>
++                        <td>{formatMoney(l.cost)}</td>
++                      </tr>
++                    )}
++                  </For>
++                  <tr class={styles.receiptSub}>
++                    <td>Medicines</td>
++                    <td />
++                    <td class={styles.unitCol} />
++                    <td>{formatMoney(r().medicines)}</td>
++                  </tr>
++                  <tr class={styles.receiptSub}>
++                    <td>{feeLabel(r().care)}</td>
++                    <td />
++                    <td class={styles.unitCol} />
++                    <td>
++                      <Show
++                        when={r().kind !== 'added'}
++                        fallback={
++                          <span class={styles.muted}>Already charged</span>
++                        }
++                      >
++                        {formatMoney(r().fee)}
++                      </Show>
++                    </td>
++                  </tr>
++                  <tr class={styles.receiptTotal}>
++                    <td>Total</td>
++                    <td />
++                    <td class={styles.unitCol} />
++                    <td>{formatMoney(r().total)}</td>
++                  </tr>
++                </tbody>
++              </table>
++              <div class={styles.receiptActions}>
++                <Button
++                  variant="secondary"
++                  icon={<EditIcon />}
++                  onClick={() => openEdit(r().record, true)}
++                >
++                  Edit
++                </Button>
++                <Button
++                  variant="secondary"
++                  icon={<PrinterIcon />}
++                  onClick={() => window.print()}
++                >
++                  Print
++                </Button>
++                <Button class={styles.next} onClick={() => setScreen('start')}>
++                  Next patient →
++                </Button>
++              </div>
++            </div>
++          )}
++        </Show>
++      </div>
++
++      {/* The amount window: stock on hand, type how many. */}
++      <ConfirmDialog
++        open={exitAsk()}
++        onClose={() => setExitAsk(false)}
++        title="Exit visit?"
++        message={
++          editing()
++            ? 'Your changes to this record will not be saved.'
++            : 'The medicines in this visit will not be dispensed.'
++        }
++        confirmLabel="Exit visit"
++        onConfirm={() => {
++          setExitAsk(false);
++          props.onRecords();
++        }}
++      />
++
++      {/* The audit log, laid out as open mSupply's Log tab: newest first. */}
++      <Dialog
++        open={logOpen()}
++        onClose={() => setLogOpen(false)}
++        title="Log"
++        widthRem={60}
++        actions={<Button onClick={() => setLogOpen(false)}>Close</Button>}
++      >
++        <Show when={editing()}>
++          {r => (
++            <div class={styles.logScroll}>
++              <table class={styles.logTable}>
++                <thead>
++                  <tr>
++                    <th>Date</th>
++                    <th class={styles.logTime}>Time</th>
++                    <th>User</th>
++                    <th>Event</th>
++                    <th>Details</th>
++                  </tr>
++                </thead>
++                <tbody>
++                  <For each={[...logOf(r())].reverse()}>
++                    {e => (
++                      <tr>
++                        <td>{localisedDate(e.at)}</td>
++                        <td class={styles.logTime}>{localisedTime(e.at)}</td>
++                        <td>{e.by}</td>
++                        <td>{e.event}</td>
++                        <td>
++                          <For each={e.changes}>
++                            {c => (
++                              <div>
++                                <b>{c.label}:</b>{' '}
++                                <Show
++                                  when={
++                                    c.from !== undefined && c.to !== undefined
++                                  }
++                                  fallback={
++                                    c.to !== undefined ? (
++                                      c.to
++                                    ) : (
++                                      <>
++                                        <b>removed</b> {c.from}
++                                      </>
++                                    )
++                                  }
++                                >
++                                  {c.from} <b>to</b> {c.to}
++                                </Show>
++                              </div>
++                            )}
++                          </For>
++                        </td>
++                      </tr>
++                    )}
++                  </For>
++                </tbody>
++              </table>
++            </div>
++          )}
++        </Show>
++      </Dialog>
++
++      <Dialog
++        open={!!amountFor()}
++        onClose={closeAmount}
++        title={amountFor()?.name ?? ''}
++        widthRem={40}
++        enterConfirms={false}
++        initialFocus={amountField}
++        actions={
++          <>
++            <Button variant="secondary" onClick={closeAmount}>
++              Cancel
++            </Button>
++            <Button onClick={addAmount}>
++              {amountFor() && inCart(amountFor()!) ? 'Update' : 'Add'}
++            </Button>
++          </>
++        }
++      >
++        <Show when={amountFor()}>
++          {m => (
++            <div class={styles.amount}>
++              <div
++                class={styles.stockOnHand}
++                data-low={m().stockOnHand < 50 || undefined}
++              >
++                <span>Stock on hand</span>
++                <b>{`${count(m().stockOnHand)} ${m().unit}s`}</b>
++              </div>
++              <TextField
++                ref={amountField.ref}
++                label={`Amount of ${m().unit}s to dispense`}
++                inputmode="numeric"
++                value={amountText()}
++                error={amountError() || undefined}
++                onInput={e => {
++                  setAmountText(e.currentTarget.value);
++                  setAmountError('');
++                }}
++                onKeyDown={e => {
++                  if (e.key === 'Enter') {
++                    e.preventDefault();
++                    addAmount();
++                  }
++                }}
++              />
++            </div>
++          )}
++        </Show>
++      </Dialog>
++
++      {/* Edit patient: the New patient form, in edit mode. */}
++      <CreatePatientDialog
++        open={editOpen()}
++        editing={(patient() ?? undefined) as DemoPatient | undefined}
++        criteria={criteriaFromOneBox('')}
++        forDispensing
++        onUseExisting={() => setEditOpen(false)}
++        isCentralSite={isCentralSite()}
++        centralReachable={centralReachable()}
++        onClose={() => setEditOpen(false)}
++        onCreated={savePatient}
++      />
++
++      {/* New patient: Open mSupply's own form, Save & dispense. */}
++      <CreatePatientDialog
++        open={createOpen()}
++        criteria={criteriaFromOneBox(findText())}
++        forDispensing
++        onUseExisting={p => {
++          setCreateOpen(false);
++          startVisit(p);
++        }}
++        isCentralSite={isCentralSite()}
++        centralReachable={centralReachable()}
++        onClose={() => setCreateOpen(false)}
++        onCreated={p => {
++          POPULATION.unshift(p);
++          setCreateOpen(false);
++          startVisit(p);
++        }}
++      />
++    </Page>
++  );
++};
+diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
+new file mode 100644
+index 0000000..2d7eac3
+--- /dev/null
++++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
+@@ -0,0 +1,1339 @@
++/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
++
++.canvas {
++  flex: 1;
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++  overflow: auto;
++  padding: var(--space-5);
++}
++
++.muted {
++  color: var(--text-secondary);
++}
++
++.mono {
++  font-family: ui-monospace, Menlo, monospace;
++  font-size: var(--text-sm);
++}
++
++.row {
++  display: flex;
++  gap: var(--space-2);
++  flex-wrap: wrap;
++}
++
++.error {
++  color: var(--error-main);
++  font-size: var(--text-sm);
++}
++
++/* ─── Start ─── */
++.start {
++  width: 100%;
++  max-width: 72rem;
++  margin: 0 auto;
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-4);
++}
++
++.tiles {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: var(--space-4);
++}
++
++.tile {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  gap: var(--space-2);
++  padding: var(--space-6) var(--space-4);
++  background: var(--bg-white);
++  border: 1px solid var(--color-border-value);
++  border-radius: var(--radius-lg);
++  font: inherit;
++  color: var(--text-body);
++  cursor: pointer;
++}
++
++.tile:hover {
++  border-color: var(--secondary-main);
++  box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary-main) 15%, transparent);
++}
++
++.tile:focus-visible {
++  outline: none;
++  box-shadow: var(--focus-ring);
++}
++
++.tileIcon {
++  inline-size: 3.25rem;
++  block-size: 3.25rem;
++  border-radius: 50%;
++  display: grid;
++  place-items: center;
++  color: var(--primary-main);
++  background: color-mix(in srgb, var(--primary-main) 10%, transparent);
++}
++
++.tileIcon svg {
++  inline-size: 1.5rem;
++  block-size: 1.5rem;
++}
++
++.tileTitle {
++  font-size: var(--text-lg);
++  font-weight: var(--weight-semibold);
++}
++
++.tileHint {
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++}
++
++.sectionHead {
++  display: flex;
++  gap: var(--space-1);
++  align-items: baseline;
++}
++
++.tableBox {
++  background: var(--bg-white);
++  border: 1px solid var(--color-border-value);
++  border-radius: var(--radius-md);
++  overflow: hidden;
++}
++
++.scroll {
++  flex: 1;
++  min-height: 0;
++  overflow: auto;
++}
++
++.table {
++  inline-size: 100%;
++  border-collapse: collapse;
++}
++
++.table th {
++  position: sticky;
++  inset-block-start: 0;
++  text-align: start;
++  font-weight: var(--weight-medium);
++  font-size: var(--text-sm);
++  color: var(--text-secondary);
++  padding: var(--space-2) var(--space-3);
++  background: var(--gray-light);
++  border-block-end: 1px solid var(--color-border-value);
++}
++
++.table td {
++  padding: var(--space-3);
++  border-block-end: 1px solid var(--color-divider);
++}
++
++.click {
++  cursor: pointer;
++}
++
++.click:hover td,
++.click[data-active] td,
++.click:focus-visible td {
++  background: color-mix(in srgb, var(--secondary-main) 6%, transparent);
++}
++
++.addMore {
++  text-align: end;
++  color: var(--secondary-main);
++  font-weight: var(--weight-semibold);
++  white-space: nowrap;
++}
++
++/* ─── Find a patient ─── */
++.card {
++  width: 100%;
++  max-width: 64rem;
++  margin: 0 auto;
++  flex: 1;
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++  padding: var(--space-5);
++  background: var(--bg-white);
++  border: 1px solid var(--color-divider);
++  border-radius: var(--radius-lg);
++  box-shadow: var(--shadow-1);
++}
++
++.cardHead {
++  display: flex;
++  justify-content: space-between;
++  align-items: center;
++  gap: var(--space-3);
++  flex-wrap: wrap;
++}
++
++.title {
++  margin: 0;
++  font-size: var(--text-xl);
++  font-weight: var(--weight-semibold);
++}
++
++/* ─── The visit ─── */
++.canvas:has(> .visit) {
++  padding: 0;
++}
++
++.visit {
++  flex: 1;
++  min-height: 0;
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) 27rem;
++  grid-template-rows: auto minmax(0, 1fr);
++}
++
++.visitCol {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-4);
++  padding: var(--space-4) var(--space-5);
++  min-height: 0;
++  overflow: auto;
++}
++
++/* Patient details: one band across the whole page, label over value. */
++.patientCard {
++  grid-column: 1 / -1;
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: var(--space-3) var(--space-5);
++  /* The same gap above and below, so the cart starts clear of the card. */
++  margin: var(--space-3) var(--space-4);
++  padding: var(--space-3) var(--space-5);
++  /* An identity band, like a record banner: a faint blue tint, so who
++     the visit is for stands out from the white form. */
++  background: color-mix(in srgb, var(--secondary-main) 6%, var(--bg-white));
++  border: 1px solid color-mix(in srgb, var(--secondary-main) 18%, var(--color-divider));
++  border-radius: var(--radius-md);
++  box-shadow: var(--shadow-1);
++}
++
++/* No patient record: the same band in neutral grey. */
++.patientCardPlain {
++  background: var(--bg-group-main);
++  border-color: var(--color-border-value);
++}
++
++.patientName {
++  display: flex;
++  flex-direction: column;
++  gap: 0.125rem;
++  min-width: 10rem;
++}
++
++.patientName b {
++  font-size: var(--text-xl);
++  line-height: 1.2;
++}
++
++.details {
++  flex: 1;
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--space-2) var(--space-5);
++  margin: 0;
++  padding-inline-start: var(--space-5);
++  border-inline-start: 1px solid
++    color-mix(in srgb, var(--secondary-main) 20%, var(--color-divider));
++}
++
++.details div {
++  display: flex;
++  flex-direction: column;
++}
++
++.details dt {
++  font-size: var(--text-sm);
++  color: var(--text-secondary);
++}
++
++.details dd {
++  margin: 0;
++  font-weight: var(--weight-medium);
++}
++
++.detailWide {
++  min-width: 12rem;
++}
++
++.avatar {
++  inline-size: 3rem;
++  block-size: 3rem;
++  flex: none;
++  border-radius: 50%;
++  display: grid;
++  place-items: center;
++  font-weight: var(--weight-bold);
++  color: var(--secondary-main);
++  background: color-mix(in srgb, var(--secondary-main) 10%, transparent);
++}
++
++.avatar svg {
++  inline-size: 1.75rem;
++  block-size: 1.75rem;
++}
++
++.avatarPlain {
++  color: var(--text-secondary);
++  background: var(--gray-light);
++}
++
++.patientInfo {
++  flex: 1;
++  min-width: 0;
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-1);
++}
++
++.patientInfo b {
++  font-size: var(--text-lg);
++}
++
++.facts {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--space-1);
++}
++
++.facts span {
++  padding: 0.125rem var(--space-2);
++  border-radius: 999px;
++  background: var(--gray-light);
++  font-size: var(--text-sm);
++  color: var(--text-secondary);
++}
++
++.form {
++  display: flex;
++  gap: var(--space-5);
++  flex-wrap: wrap;
++  align-items: flex-start;
++}
++
++.field {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-1);
++}
++
++/* Diagnosis always starts its own line, however wide the screen. */
++.grow {
++  flex: 1 1 100%;
++  min-width: 0;
++}
++
++.label {
++  font-size: var(--field-label-font-size);
++  font-weight: var(--weight-semibold);
++  color: var(--field-label-color);
++}
++
++.req {
++  color: var(--error-main);
++}
++
++/* Paid by: one row of big buttons, the chosen one solid. */
++.seg {
++  display: inline-flex;
++  border: 1px solid var(--input-border);
++  border-radius: var(--radius-md);
++  overflow: hidden;
++  background: var(--bg-white);
++}
++
++.seg button {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  min-block-size: var(--touch-target, 3rem);
++  padding: 0 var(--space-4);
++  border: 0;
++  border-inline-end: 1px solid var(--input-border);
++  background: transparent;
++  font: inherit;
++  color: var(--text-body);
++  cursor: pointer;
++}
++
++.seg button:last-child {
++  border-inline-end: 0;
++}
++
++.seg button[aria-checked='true'] {
++  background: var(--secondary-main);
++  color: var(--bg-white);
++  font-weight: var(--weight-semibold);
++}
++
++.seg button svg {
++  inline-size: 1rem;
++  block-size: 1rem;
++}
++
++.seg button:focus-visible {
++  outline: none;
++  box-shadow: inset var(--focus-ring);
++}
++
++.field[data-needed] .seg,
++.field[data-needed] .dxBox {
++  box-shadow: 0 0 0 2px var(--warning-main);
++}
++
++/* Diagnosis: chips and a type-to-filter box in one field. */
++.dxWrap,
++.medWrap {
++  position: relative;
++}
++
++.dxWrap {
++  max-width: 34rem;
++}
++
++.medWrap {
++  max-width: 40rem;
++}
++
++.dxBox {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: var(--space-1);
++  min-block-size: 3rem;
++  padding: var(--space-1);
++  background: var(--bg-white);
++  border: 1px solid var(--input-border);
++  border-radius: var(--radius-md);
++}
++
++.dxBox:focus-within {
++  box-shadow: var(--focus-ring);
++}
++
++.bareInput {
++  flex: 1;
++  min-width: 10rem;
++  min-block-size: 2.5rem;
++  border: 0;
++  outline: none;
++  font: inherit;
++  padding: 0 var(--space-2);
++  background: transparent;
++}
++
++.chip {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  min-block-size: 2.25rem;
++  padding: 0 var(--space-3);
++  border: 1px solid var(--secondary-main);
++  border-radius: 999px;
++  background: color-mix(in srgb, var(--secondary-main) 10%, transparent);
++  color: var(--secondary-dark);
++  font: inherit;
++  font-weight: var(--weight-semibold);
++  cursor: pointer;
++}
++
++.list {
++  position: absolute;
++  inset-inline: 0;
++  inset-block-start: calc(100% + 4px);
++  z-index: 5;
++  max-block-size: 18rem;
++  overflow: auto;
++  background: var(--bg-white);
++  border: 1px solid var(--color-border-value);
++  border-radius: var(--radius-md);
++  box-shadow: var(--shadow-1), 0 8px 24px rgb(0 0 0 / 10%);
++}
++
++.medList {
++  max-block-size: min(55vh, 28rem);
++}
++
++.list button {
++  display: block;
++  inline-size: 100%;
++  min-block-size: var(--touch-target, 2.75rem);
++  padding: 0 var(--space-3);
++  border: 0;
++  border-block-end: 1px solid var(--color-divider);
++  background: var(--bg-white);
++  font: inherit;
++  text-align: start;
++  color: var(--text-body);
++  cursor: pointer;
++}
++
++.list button:hover,
++.list button:focus-visible,
++.list button[data-active] {
++  background: color-mix(in srgb, var(--secondary-main) 8%, transparent);
++  outline: none;
++}
++
++.list p {
++  margin: 0;
++  padding: var(--space-3);
++}
++
++.useTyped {
++  color: var(--secondary-main);
++}
++
++.medRow {
++  display: flex !important;
++  justify-content: space-between;
++  align-items: center;
++  gap: var(--space-3);
++  min-block-size: 3.25rem !important;
++  padding-block: var(--space-2) !important;
++}
++
++/* A long catalogue name takes a second line rather than running out. */
++.medRow b {
++  overflow-wrap: anywhere;
++  line-height: 1.3;
++}
++
++.medRow > span:last-child {
++  flex: none;
++  white-space: nowrap;
++}
++
++.medName {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: baseline;
++  column-gap: var(--space-2);
++  text-align: start;
++}
++
++.inCart {
++  color: var(--success-main);
++  font-size: var(--text-sm);
++  font-weight: var(--weight-semibold);
++}
++
++/* ─── Cart ─── */
++.cart {
++  display: flex;
++  flex-direction: column;
++  min-height: 0;
++  background: var(--bg-white);
++  border-inline-start: 1px solid var(--color-divider);
++}
++
++.cartTop {
++  display: flex;
++  flex-direction: column;
++  padding: var(--space-3) var(--space-4);
++  background: var(--text-body);
++  color: var(--bg-white);
++}
++
++.cartTop small {
++  opacity: 0.75;
++}
++
++.lines {
++  flex: 1;
++  overflow: auto;
++  padding: var(--space-2) var(--space-4);
++}
++
++.empty {
++  margin-block-start: 35%;
++  text-align: center;
++  color: var(--text-secondary);
++}
++
++/* Item | In stock | Qty | Price | bin — long names wrap in their own column. */
++.line {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) 3.75rem 3.75rem 5rem 2rem;
++  gap: var(--space-2);
++  align-items: center;
++  padding: var(--space-2) 0;
++  border-block-end: 1px solid var(--color-divider);
++  font-size: var(--text-sm);
++}
++
++.line > span:not(:first-child) {
++  text-align: end;
++  white-space: nowrap;
++  font-variant-numeric: tabular-nums;
++}
++
++.lineHead {
++  color: var(--text-secondary);
++  font-size: var(--text-xs);
++}
++
++.lineName {
++  display: flex;
++  flex-direction: column;
++  min-width: 0;
++  overflow-wrap: break-word;
++  line-height: var(--line-tight);
++}
++
++.soh {
++  color: var(--text-secondary);
++}
++
++.soh[data-low] {
++  color: var(--stock-alert, var(--warning-main));
++  font-weight: var(--weight-semibold);
++}
++
++.qty {
++  justify-self: end;
++  min-inline-size: 3.25rem;
++  min-block-size: 2.25rem;
++  padding: 0 var(--space-2);
++  border: 1px solid var(--input-border);
++  border-radius: var(--radius-sm);
++  background: var(--bg-white);
++  font: inherit;
++  font-weight: var(--weight-semibold);
++  text-align: end;
++  cursor: pointer;
++}
++
++.qty:hover {
++  border-color: var(--secondary-main);
++}
++
++.remove {
++  justify-self: end;
++  border: 0;
++  background: none;
++  color: var(--text-secondary);
++  cursor: pointer;
++  display: grid;
++  place-items: center;
++}
++
++.remove svg {
++  inline-size: 1.125rem;
++  block-size: 1.125rem;
++}
++
++.total {
++  display: flex;
++  justify-content: space-between;
++  padding: var(--space-3) var(--space-4);
++  border-block-start: 1px solid var(--color-divider);
++  font-size: var(--text-xl);
++  font-weight: var(--weight-bold);
++}
++
++.cartActions {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-2);
++  padding: 0 var(--space-4) var(--space-4);
++}
++
++.dispense {
++  inline-size: 100%;
++  justify-content: center;
++  min-block-size: 3rem;
++  font-size: var(--text-md);
++}
++
++.dispense[data-warn] {
++  background: var(--warning-main);
++  border-color: var(--warning-main);
++  color: var(--text-body);
++}
++
++.cartLinks {
++  display: flex;
++  justify-content: space-between;
++}
++
++/* Always at the far end, also when Clear is hidden (editing). */
++.exitVisit {
++  margin-inline-start: auto;
++}
++
++.danger,
++.cartLinks button.danger {
++  color: var(--error-main);
++}
++
++/* Cancel changes in the header: red. */
++button.danger.danger[data-variant]:not(:disabled),
++button.danger.danger[data-variant]:hover:not(:disabled),
++button.danger.danger[data-variant]:active:not(:disabled) {
++  color: var(--error-main);
++  border-color: var(--error-main);
++}
++
++/* ─── Amount window ─── */
++.amount {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++}
++
++.stockOnHand {
++  display: flex;
++  align-items: baseline;
++  gap: var(--space-2);
++  padding: var(--space-2) var(--space-3);
++  border: 1px solid var(--color-border-value);
++  border-radius: var(--radius-md);
++  background: var(--gray-light);
++}
++
++.stockOnHand b {
++  font-size: var(--text-lg);
++}
++
++.stockOnHand[data-low] {
++  border-color: var(--warning-main);
++  background: color-mix(in srgb, var(--warning-main) 12%, transparent);
++}
++
++/* ─── Edit patient ─── */
++.editGrid {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  gap: var(--space-4);
++}
++
++.editSection {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++  padding: var(--space-3) var(--space-4);
++  border-radius: var(--radius-md);
++  background: var(--gray-light);
++}
++
++.editSection h4 {
++  margin: 0;
++  padding-block-end: var(--space-2);
++  border-block-end: 1px solid var(--color-border-value);
++}
++
++/* ─── Receipt ─── */
++.receipt {
++  width: 100%;
++  max-width: 46rem;
++  margin: var(--space-2) auto;
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-3);
++  padding: var(--space-5) var(--space-6);
++  background: var(--bg-white);
++  border: 1px solid var(--color-border-value);
++  border-radius: var(--radius-sm);
++  box-shadow: var(--shadow-1), 0 4px 20px rgb(0 0 0 / 6%);
++}
++
++.receiptHead {
++  display: flex;
++  justify-content: space-between;
++  align-items: baseline;
++  padding-block-end: var(--space-3);
++  border-block-end: 1px dashed var(--input-border);
++}
++
++.receiptTitle {
++  display: flex;
++  justify-content: center;
++  align-items: center;
++  gap: var(--space-2);
++  font-size: var(--text-lg);
++  font-weight: var(--weight-bold);
++}
++
++.receiptTitle svg {
++  color: var(--success-main);
++}
++
++.receiptNote {
++  margin: calc(-1 * var(--space-2)) 0 0;
++  text-align: center;
++  color: var(--text-secondary);
++}
++
++/* The patient's details under their name, as on the visit. */
++.receiptPatient {
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: center;
++  gap: var(--space-2) var(--space-5);
++  margin: calc(-1 * var(--space-2)) 0 0;
++}
++
++.receiptPatient dt {
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++}
++
++.receiptPatient dd {
++  margin: 0;
++  font-weight: var(--weight-semibold);
++}
++
++/* Prescription No., patient type, paid by, diagnosis: side by side. */
++.receiptMeta {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
++  gap: var(--space-3) var(--space-4);
++  margin: 0;
++  padding: var(--space-3) var(--space-4);
++  background: color-mix(in srgb, var(--gray-light) 40%, var(--bg-white));
++  border: 1px solid var(--color-divider);
++  border-radius: var(--radius-sm);
++}
++
++.receiptMeta div {
++  display: flex;
++  flex-direction: column;
++  gap: 0.125rem;
++}
++
++.receiptMeta dt {
++  font-size: var(--text-sm);
++  color: var(--text-secondary);
++}
++
++.receiptMeta dd {
++  margin: 0;
++  font-weight: var(--weight-semibold);
++}
++
++.receiptTable {
++  inline-size: 100%;
++  border-collapse: collapse;
++  border-block-start: 1px dashed var(--input-border);
++}
++
++.receiptTable th {
++  text-align: start;
++  font-size: var(--text-xs);
++  font-weight: var(--weight-medium);
++  color: var(--text-secondary);
++  padding: var(--space-2) 0 var(--space-1);
++}
++
++.receiptTable td {
++  padding: var(--space-1) 0;
++  border-block-end: 1px solid var(--color-divider);
++}
++
++.receiptTable th:not(:first-child),
++.receiptTable td:not(:first-child) {
++  text-align: end;
++  padding-inline-start: var(--space-3);
++  white-space: nowrap;
++}
++
++.receiptSub td {
++  color: var(--text-secondary);
++  border-block-end: 0;
++}
++
++.receiptTable tbody tr:not(.receiptSub, .receiptTotal) + .receiptSub td {
++  border-block-start: 1px dashed var(--input-border);
++  padding-block-start: var(--space-2);
++}
++
++.receiptTotal td {
++  font-size: var(--text-lg);
++  font-weight: var(--weight-bold);
++  border-block-end: 0;
++  border-block-start: 1px dashed var(--input-border);
++  padding-block-start: var(--space-2);
++}
++
++.receiptActions {
++  display: flex;
++  gap: var(--space-2);
++}
++
++.next {
++  flex: 1;
++  justify-content: center;
++}
++
++@media print {
++  :global(body *) {
++    visibility: hidden;
++  }
++
++  .receipt,
++  .receipt * {
++    visibility: visible;
++  }
++
++  .receipt {
++    position: absolute;
++    inset: 0 auto auto 0;
++    box-shadow: none;
++    border: 0;
++  }
++
++  .receiptActions {
++    display: none;
++  }
++}
++
++@media (width <= 60rem) {
++  .visit {
++    grid-template-columns: 1fr;
++    grid-template-rows: 1fr auto;
++  }
++
++  /* The cart under the form takes only what it needs (up to 45% of the
++     height, its lines scrolling), so the form keeps the rest. */
++  .cart {
++    border-inline-start: 0;
++    border-block-start: 1px solid var(--color-divider);
++    max-block-size: 45dvh;
++  }
++
++  .lines {
++    flex: 0 1 auto;
++  }
++
++  .empty {
++    margin-block: var(--space-2);
++  }
++
++  .editGrid {
++    grid-template-columns: 1fr;
++  }
++}
++
++/* Unnamed and Find side by side down to phone width, so the search results
++   start higher and more of them show above the keypad. */
++@media (width <= 40rem) {
++  .tiles {
++    grid-template-columns: 1fr;
++  }
++}
++
++.click:focus-visible {
++  outline: var(--focus-ring, 2px solid var(--secondary-main));
++  outline-offset: -2px;
++}
++
++/* ── Tablet with the on-screen keypad up ──
++   The keypad takes half the height. Room under the form lets the box being
++   typed in scroll to the top, its list fits what is left, and the patient
++   card shrinks so it doesn't eat the space. */
++@media (height <= 40rem) {
++  .visit:has(.visitCol input:focus) .visitCol {
++    padding-block-end: 45dvh;
++  }
++
++  .list {
++    max-block-size: 40dvh;
++  }
++
++  .medList {
++    max-block-size: 45dvh;
++  }
++
++  .patientCard {
++    padding-block: var(--space-2);
++  }
++
++  .avatar {
++    inline-size: 2.25rem;
++    block-size: 2.25rem;
++  }
++
++  .start {
++    gap: var(--space-3);
++  }
++
++  .tile {
++    padding-block: var(--space-4);
++  }
++}
++
++/* Narrow (tablet portrait): while a box is being typed in, the cart folds
++   down to its total so the list has the room. */
++@media (width <= 60rem) {
++  .visit:has(.visitCol input:focus) .lines {
++    display: none;
++  }
++
++  /* Typing: the patient band keeps just the name, so the list has room. */
++  .visit:has(.visitCol input:focus) .details,
++  .visit:has(.visitCol input:focus) .patientCard > button {
++    display: none;
++  }
++
++  .visit:has(.visitCol input:focus) .cart {
++    max-block-size: none;
++  }
++}
++
++/* Find a patient: the search box lives in its tile, no extra screen. */
++.searchTile {
++  cursor: default;
++  align-items: stretch;
++  justify-content: center;
++  text-align: start;
++}
++
++.searchTile:hover {
++  border-color: var(--color-border-value);
++  box-shadow: none;
++}
++
++.searchTile .tileTitle {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-2);
++}
++
++.searchTile .tileTitle svg {
++  inline-size: 1.25rem;
++  block-size: 1.25rem;
++  color: var(--secondary-main);
++}
++
++.searchTile > :last-child {
++  align-self: flex-start;
++}
++
++.search {
++  inline-size: 100%;
++}
++
++@media (width <= 60rem) {
++  .visit {
++    grid-template-rows: auto minmax(0, 1fr) auto;
++  }
++
++  .details {
++    padding-inline-start: 0;
++    border-inline-start: 0;
++    flex-basis: 100%;
++  }
++}
++
++/* Phone landscape and a tablet with its keypad up: a slim patient band. */
++@media (height <= 30rem) {
++  .patientCard {
++    padding-block: var(--space-1);
++  }
++
++  .details {
++    display: none;
++  }
++}
++
++.cartTop small span + span::before {
++  content: ' · ';
++}
++
++/* Phone landscape (and anything this short): one column that scrolls as a
++   whole, the cart after the form. While a box is being typed in, the cart
++   steps aside and room opens below, so the box rides to the top with its
++   list showing under it. */
++@media (height <= 30rem) {
++  .canvas:has(> .visit) {
++    overflow: auto;
++  }
++
++  .visit {
++    display: flex;
++    flex-direction: column;
++    min-height: auto;
++  }
++
++  .visitCol {
++    overflow: visible;
++    padding-block-end: var(--space-4);
++  }
++
++  .visit:has(.visitCol input:focus) .visitCol {
++    padding-block-end: 60dvh;
++  }
++
++  .cart {
++    max-block-size: none;
++    border-inline-start: 0;
++    border-block-start: 1px solid var(--color-divider);
++  }
++
++  .lines {
++    overflow: visible;
++  }
++
++  .visit:has(.visitCol input:focus) .cart {
++    display: none;
++  }
++
++  .list,
++  .medList {
++    max-block-size: 45dvh;
++  }
++}
++
++/* A narrow screen: the receipt drops the unit price, so the amounts fit. */
++@media (width <= 40rem) {
++  .receipt {
++    padding: var(--space-4);
++  }
++
++  .unitCol {
++    display: none;
++  }
++
++  /* Long names ("Artemether/Lumefantrine") wrap, so the amounts stay
++     inside the card. */
++  .receiptTable td:first-child {
++    overflow-wrap: anywhere;
++  }
++
++  .receiptTable th:not(:first-child),
++  .receiptTable td:not(:first-child) {
++    padding-inline-start: var(--space-2);
++  }
++}
++
++/* ─── A finished record, read-only until Edit ───
++   The form sits on grey so it reads as locked; the values stay full
++   strength so it is still easy to read. */
++.lockedNote {
++  display: flex;
++  align-items: center;
++  gap: var(--space-2);
++  margin: 0 0 var(--space-3);
++  padding: var(--space-2) var(--space-3);
++  border-radius: var(--radius-md);
++  background: var(--bg-white);
++  border: 1px solid var(--color-divider);
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++}
++
++.visit[data-locked] .visitCol,
++.visit[data-locked] .lines {
++  background: var(--bg-group-dark);
++}
++
++.visit[data-locked] .seg button:disabled {
++  cursor: default;
++}
++
++.visit[data-locked] .seg button:disabled:not([aria-checked='true']) {
++  opacity: 0.45;
++}
++
++.visit[data-locked] .dxBox {
++  background: var(--bg-white);
++  cursor: default;
++}
++
++/* The diagnosis stands out: a solid chip, not the pale one. */
++.visit[data-locked] .chip:disabled {
++  background: var(--secondary-main);
++  border-color: var(--secondary-main);
++  color: var(--bg-white);
++  font-weight: var(--weight-semibold);
++  cursor: default;
++}
++
++.visit[data-locked] .qty:disabled {
++  border-color: transparent;
++  background: none;
++  color: var(--text-body);
++  font-weight: var(--weight-semibold);
++  opacity: 1;
++  cursor: default;
++}
++
++/* `hidden` beats the classes' own display. */
++.visit [hidden] {
++  display: none !important;
++}
++
++/* ─── Start screen with the keypad up: slimmer tiles, so the results show ─── */
++@media (height <= 40rem) {
++  .start:has(input:focus) .tileIcon,
++  .start:has(input:focus) .tileHint {
++    display: none;
++  }
++}
++
++/* ─── Phone: one page that scrolls, the total and Dispense always in view ───
++   The cart no longer scrolls inside itself (two scrollers cut the fee line
++   off); its footer sticks to the bottom of the screen instead. */
++@media (width <= 40rem) {
++  .canvas:has(> .visit) {
++    overflow: visible;
++  }
++
++  .visit {
++    display: flex;
++    flex-direction: column;
++    min-height: auto;
++  }
++
++  .visitCol {
++    overflow: visible;
++  }
++
++  /* The cart's parts sit straight in the page, so its footer can stick to
++     the screen rather than to the cart (which starts below the fold). */
++  .cart {
++    display: contents;
++  }
++
++  .lines {
++    overflow: visible;
++    background: var(--bg-white);
++  }
++
++  .cartFoot {
++    position: sticky;
++    inset-block-end: 0;
++    z-index: 2;
++    background: var(--bg-white);
++    box-shadow: 0 -4px 12px rgb(0 0 0 / 8%);
++  }
++}
++
++/* Phone: the patient tables drop Address and tighten, so ID, names and
++   date of birth all fit without running off the right edge. */
++@media (width <= 40rem) {
++  .sectionHead {
++    flex-wrap: wrap;
++  }
++
++  .table th:nth-child(5),
++  .table td:nth-child(5) {
++    display: none;
++  }
++
++  .table th,
++  .table td {
++    padding-inline: var(--space-2);
++    font-size: var(--text-sm);
++  }
++}
++
++/* ─── The audit log: a table, as open mSupply's Log tab ─── */
++/* A narrow screen scrolls the table sideways rather than squeezing Details. */
++.logScroll {
++  overflow-x: auto;
++}
++
++.logTable td:last-child {
++  min-inline-size: 16rem;
++}
++
++.logTable {
++  inline-size: 100%;
++  border-collapse: collapse;
++  font-size: var(--text-sm);
++}
++
++.logTable th {
++  text-align: start;
++  font-weight: var(--weight-semibold);
++  color: var(--text-secondary);
++  padding: var(--space-2) var(--space-3);
++  border-block-end: 1px solid var(--color-border-value);
++  white-space: nowrap;
++}
++
++.logTable td {
++  padding: var(--space-2) var(--space-3);
++  border-block-end: 1px solid var(--color-divider);
++  vertical-align: top;
++}
++
++.logTable td:not(:last-child) {
++  white-space: nowrap;
++}
++
++.logTable td:last-child div + div {
++  margin-block-start: var(--space-1);
++}
++
++.logTable .logTime {
++  text-align: end;
++}
++
++/* ─── A dispensed record: the visit as read-only values ───
++   Same card as the patient details above it; label over value with no
++   input boxes, which is how the app shows a value you can't change. */
++.summary {
++  display: flex;
++  flex-direction: column;
++  gap: var(--space-4);
++  padding: var(--space-4) var(--space-5);
++  background: var(--bg-white);
++  border: 1px solid var(--color-divider);
++  border-radius: var(--radius-md);
++}
++
++.summaryHead {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  flex-wrap: wrap;
++  gap: var(--space-2) var(--space-4);
++  padding-block-end: var(--space-3);
++  border-block-end: 1px solid var(--color-divider);
++}
++
++.lockedTag {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++}
++
++.lockedTag svg {
++  inline-size: 1rem;
++  block-size: 1rem;
++}
++
++.summaryGrid {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
++  gap: var(--space-4) var(--space-6);
++}
++
++.summaryWide {
++  grid-column: 1 / -1;
++}
++
++/* Locked: the whole visit sits on the grey, the patient card included. */
++.visit[data-locked] {
++  background: var(--bg-group-dark);
++}

@@ -1,7 +1,7 @@
 From 671f10dfcb6d2156507fa2bca85ea375460eec50 Mon Sep 17 00:00:00 2001
 From: Louisa Wong <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:42:54 +1300
-Subject: [PATCH 1/5] louisatest: HC dispensing only, open on dispensing
+Subject: [PATCH 1/7] louisatest: HC dispensing only, open on dispensing
  records, local feedback
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -239,7 +239,7 @@ index 86712a7..48e27a2 100644
 From d1011046f061ef1eb53ab321606ce029ad25d2cc Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 07:53:45 +1300
-Subject: [PATCH 2/5] louisatest: start on records list, drop New seed records,
+Subject: [PATCH 2/7] louisatest: start on records list, drop New seed records,
  fix numbering, Paid by and diagnosis on edit
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -420,7 +420,7 @@ index fe8f028..c224697 100644
 From 0043c191235a9802df0b5fc05ecc25cf0e444ce1 Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 10:12:55 +1300
-Subject: [PATCH 3/5] louisatest: Lao language in the bottom bar;
+Subject: [PATCH 3/7] louisatest: Lao language in the bottom bar;
  click-anywhere comments
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1908,7 +1908,7 @@ index 66c56ba..e11d30e 100644
 From 2c8c2888c28e6d4062c145eea34559a5f2825f63 Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 10:24:40 +1300
-Subject: [PATCH 4/5] louisatest: live site sends notes to the feedback sheet;
+Subject: [PATCH 4/7] louisatest: live site sends notes to the feedback sheet;
  local copy keeps them
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -1940,7 +1940,7 @@ index 5bfd539..6f04594 100644
 From 00ddd11f9d697a84da81b29da8be6ed2393347c6 Mon Sep 17 00:00:00 2001
 From: louisaw123 <louisa.w@msupply.foundation>
 Date: Fri, 11 Dec 2026 10:35:05 +1300
-Subject: [PATCH 5/5] louisatest: Galaxy Tab A8 fixes (keyboard, touch targets,
+Subject: [PATCH 5/7] louisatest: Galaxy Tab A8 fixes (keyboard, touch targets,
  search, print focus)
 
 - Page resizes when the on-screen keyboard opens; prototype bar and footer
@@ -2092,6 +2092,757 @@ index 82126f8..bf6fcf7 100644
 +.basketActions svg {
 +  inline-size: 1.25rem;
 +  block-size: 1.25rem;
++}
+-- 
+2.39.2 (Apple Git-143)
+
+
+From ba5ca8ce153c4a5e2525c91d8fb2a84523c8c2ae Mon Sep 17 00:00:00 2001
+From: louisaw123 <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 11:30:50 +1300
+Subject: [PATCH 6/7] louisatest: Back on every step, Cancel visit, New always
+ asks who, diagnosis search first; no Export/Print or records in the header
+
+From the first round of notes, with simulated-user and UX review.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../hc-dispensing/HcDispensingPrototype.tsx   | 286 ++++++++++++++----
+ .../prototypes/hc-dispensing/WhoDialog.tsx    |  20 ++
+ .../hc-dispensing/hcDispensing.module.css     |  66 +++-
+ frontend/src/prototypes/lao/laoDictionary.ts  |  17 ++
+ 4 files changed, 328 insertions(+), 61 deletions(-)
+
+diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+index 951d1fe..adb67a7 100644
+--- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
++++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
+@@ -85,6 +85,8 @@ import {
+   PrinterIcon,
+   SearchIcon,
+   SlidersIcon,
++  ChevronLeftIcon,
++  CloseIcon,
+   TruckIcon,
+   UserIcon,
+ } from '../../ui/icons';
+@@ -93,7 +95,6 @@ import { commonAmounts, commonMedicineIds } from './commonMedicines';
+ import {
+   EarlierToday,
+   RecentView,
+-  RecentMenu,
+   todaysDispenses,
+ } from './RecentDispenses';
+ import { MedicinePad, type PadLayout } from './MedicinePad';
+@@ -326,6 +327,13 @@ interface KeptCounter {
+   counts: Record<string, StockCount>;
+ }
+ let keptCounter: KeptCounter | undefined;
++/* louisatest (2026-12-11): New dispensing record on the records list always
++   lands on Who is this for?. A visit left unfinished is not thrown away: it
++   is parked and offered back there (Keep working / Discard). */
++let startFreshFromList = false;
++export const startNextFromList = () => {
++  startFreshFromList = true;
++};
+ /* Demo only: on the next Dispense, act as if another device took part of
+    the first medicine in the cart while it sat there. */
+ const [simulateTakenElsewhere, setSimulateTakenElsewhere] = createSignal(false);
+@@ -1032,9 +1040,8 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+ 
+   /* Picked up from a trip to the records, and put aside again on the way
+      out — see keptCounter. */
+-  if (keptCounter) {
+-    const kept = keptCounter;
+-    keptCounter = undefined;
++  const [parked, setParked] = createSignal<KeptCounter>();
++  const restoreVisit = (kept: KeptCounter) => {
+     setBasket(kept.basket);
+     setRecipient(kept.recipient);
+     setGenericName(kept.genericName);
+@@ -1042,6 +1049,15 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+     setCare(kept.care);
+     setPayment(kept.payment);
+     setEditing(kept.editing);
++  };
++  if (keptCounter) {
++    const kept = keptCounter;
++    keptCounter = undefined;
++    const fresh = startFreshFromList;
++    startFreshFromList = false;
++    if (!fresh) restoreVisit(kept);
++    else if (kept.basket.length > 0 || kept.recipient || kept.editing)
++      setParked(kept);
+     setRecords(kept.records);
+     setCancelledRecords(kept.cancelledRecords);
+     recordCount = kept.recordCount;
+@@ -3531,16 +3547,33 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+   const [moreKey, setMoreKey] = createSignal(0);
+   /** All-buttons mode: the text narrowing the buttons. */
+   const [dxFilter, setDxFilter] = createSignal('');
++  /** louisatest: the name holds the typed text, or its letters in order —
++   *  so "malria" still finds Malaria. */
++  const dxFits = (name: string, typed: string) => {
++    const n = name.toLowerCase();
++    const t = typed.replace(/\s+/g, ' ').trim().toLowerCase();
++    if (!t || n.includes(t)) return true;
++    if (t.length < 3) return false;
++    let at = 0;
++    for (const ch of t.replace(/ /g, '')) {
++      at = n.indexOf(ch, at);
++      if (at < 0) return false;
++      at++;
++    }
++    return true;
++  };
+   /** Something besides the chosen ones matches the search. */
+   const dxMatches = () => {
+-    const text = dxFilter().trim().toLowerCase();
++    const text = dxFilter().trim();
+     return DIAGNOSES.some(
+-      d => d.id !== OTHER_DIAGNOSIS.id && d.name.toLowerCase().includes(text)
++      d => d.id !== OTHER_DIAGNOSIS.id && dxFits(d.name, text)
+     );
+   };
+   /** All-buttons mode (2026-12-10, Prototype settings): every one in A–Z
+    *  columns, or the most common first with the rest behind Show all. */
+-  const [dxListAs, setDxListAs] = createSignal<'columns' | 'common'>('columns');
++  // louisatest (2026-12-11): the most common first, the rest behind Show all
++  // — the full A–Z wall of 33 read as unclear in testing.
++  const [dxListAs, setDxListAs] = createSignal<'columns' | 'common'>('common');
+   const [dxShowAll, setDxShowAll] = createSignal(false);
+   /** Most common first, the rest not yet shown (and no search typed). */
+   const dxTopOnly = () =>
+@@ -3558,7 +3591,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+         ),
+       ];
+     return DIAGNOSES_AZ.filter(
+-      d => !text || d.name.toLowerCase().includes(text) || chosen(d)
++      d => !text || dxFits(d.name, text) || chosen(d)
+     );
+   };
+   const dxToggle = (diagnosis: Diagnosis) => {
+@@ -3568,7 +3601,11 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+         type="button"
+         class={styles.dxButton}
+         aria-pressed={on()}
+-        onClick={() => toggleDiagnosis(diagnosis)}
++        onClick={() => {
++          toggleDiagnosis(diagnosis);
++          // A pick from the search clears it, ready for the next one.
++          if (dxFilter().trim()) setDxFilter('');
++        }}
+       >
+         <Show when={on()}>
+           <CheckIcon class={styles.dxTick} />
+@@ -3623,7 +3660,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+           hideLabel
+           type="search"
+           autocomplete="off"
+-          placeholder="Search, or type a diagnosis not on the list"
++          placeholder="Search diagnosis, or type one not on the list"
+           value={dxFilter()}
+           onInput={event => setDxFilter(event.currentTarget.value)}
+           onKeyDown={event => {
+@@ -3694,7 +3731,36 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+           </span>
+         </div>
+       </Show>
+-      <Show when={inWindow && diagnosisAs() === 'all'}>{dxSearch()}</Show>
++      {/* louisatest (2026-12-11): the search FIRST, on the page too, then
++          what is chosen as chips — each one off with its ✕ — then the most
++          common as buttons. It sat under the whole list before, filtering
++          buttons already scrolled past. */}
++      <Show when={diagnosisAs() === 'all'}>
++        {dxSearch()}
++        <Show when={diagnoses().length > 0}>
++          <div class={styles.dxChosen}>
++            <span class={styles.dxChosenLabel}>Chosen:</span>
++            <For each={diagnoses()}>
++              {d => (
++                <button
++                  type="button"
++                  class={styles.dxChip}
++                  aria-label={`Remove ${d.id === OTHER_DIAGNOSIS.id ? otherDiagnosis().trim() || 'Other' : d.name}`}
++                  onClick={() => toggleDiagnosis(d)}
++                >
++                  {d.id === OTHER_DIAGNOSIS.id
++                    ? otherDiagnosis().trim() || 'Other'
++                    : d.name}
++                  <CloseIcon />
++                </button>
++              )}
++            </For>
++          </div>
++        </Show>
++        <Show when={diagnosisError()}>
++          {message => <span class={styles.dxError}>{message()}</span>}
++        </Show>
++      </Show>
+       <Show
+         when={diagnosisAs() === 'all'}
+         fallback={
+@@ -3725,7 +3791,6 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+             </Button>
+           </div>
+         </Show>
+-        <Show when={!inWindow}>{dxSearch()}</Show>
+       </Show>
+       <div class={styles.dxMore}>
+         {/* Remade after each choice, so the box is empty for the next. */}
+@@ -3829,6 +3894,8 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       <div>
+         <RadioGroup
+           label="Paid by"
++          required
++          error={paymentError()}
+           appearance="segmented"
+           class={styles.paidBy}
+           options={PAYMENT_OPTIONS.map(option => ({
+@@ -4528,6 +4595,103 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       />
+     </>
+   );
++  /*
++   * louisatest (2026-12-11) — BACK, CANCEL VISIT AND AN UNFINISHED VISIT.
++   * Testers asked for a way back they can see on every screen. One Back,
++   * first in the page header, in the same place on each step:
++   *   Who is this for?  → the dispensing records list
++   *   Find a patient    → the two choices
++   *   Add visit details → the two choices (the answers clear, so one
++   *                       person's diagnosis never carries to the next)
++   *   Medicines         → Add visit details, the cart kept as it is
++   *   Dispensed result  → the dispensing records list
++   * Cancel visit sits apart, in red at the foot, and asks first.
++   */
++  const [whoFinding, setWhoFinding] = createSignal(false);
++  let whoBack: (() => void) | undefined;
++  const backFromVisit = () => {
++    setRecipient(undefined);
++    nameGeneric('');
++    setPayment(undefined);
++    setPaymentError(undefined);
++    setDiagnoses([]);
++    setOtherDiagnosis('');
++    setDiagnosisError(undefined);
++  };
++  const headerBack = (): { label: string; run: () => void } | undefined => {
++    if (
++      layout() !== 'list' ||
++      view() !== 'dispensing' ||
++      phase() !== 'none' ||
++      isTally() ||
++      viewing()
++    )
++      return undefined;
++    if (resultInCart())
++      return { label: 'Dispensing records', run: openRecords };
++    if (pageStart()) {
++      if (recipient()) return { label: 'Back', run: backFromVisit };
++      if (whoFinding()) return { label: 'Back', run: () => whoBack?.() };
++      return { label: 'Dispensing records', run: openRecords };
++    }
++    if (recipient() && !editing())
++      return { label: 'Back', run: () => setVisitConfirmed(false) };
++    return undefined;
++  };
++  const [cancelAsk, setCancelAsk] = createSignal(false);
++  const cancelVisit = () => {
++    setBasket([]);
++    backFromVisit();
++    setCare('outpatient');
++    setCancelAsk(false);
++  };
++  const cancelVisitButton = () => (
++    <Show when={listSteps() && recipient() && !editing()}>
++      <Button
++        variant="ghost"
++        class={styles.cancelVisit}
++        onClick={() => setCancelAsk(true)}
++      >
++        Cancel visit
++      </Button>
++    </Show>
++  );
++  const parkedWho = (kept: KeptCounter) =>
++    kept.recipient
++      ? forWhom(kept.recipient)
++      : 'a patient';
++  const parkedBanner = () => (
++    <Show when={parked()}>
++      {kept => (
++        <div class={styles.parkedVisit}>
++          <Alert severity="warning" compact>
++            <span>
++              {`You did not finish the visit for ${parkedWho(kept())}.`}
++            </span>{' '}
++            <Show when={kept().basket.length > 0}>
++              <span>{`Medicines in the cart: ${kept().basket.length}`}</span>{' '}
++            </Show>
++            <Button
++              onClick={() => {
++                restoreVisit(kept());
++                setParked(undefined);
++              }}
++            >
++              Keep working
++            </Button>{' '}
++            <Button
++              variant="ghost"
++              class={styles.cancelVisit}
++              onClick={() => setParked(undefined)}
++            >
++              Discard
++            </Button>
++          </Alert>
++        </div>
++      )}
++    </Show>
++  );
++
+   /** Who it is for, then Visit details: on the page or in the dialog. */
+   const whoSteps = (inline: boolean) => {
+     /*
+@@ -4548,23 +4712,30 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+               return visitBarFacts();
+             },
+             fields: visitFields(),
+-            get canContinue() {
+-              return diagnosesDone() && !!payment();
+-            },
+-            onBack: () => {
+-              setRecipient(undefined);
+-              nameGeneric('');
+-            },
++            // louisatest (2026-12-11): Continue is never greyed out with
++            // no reason given; pressed with something missing, it says what.
++            canContinue: true,
++            onBack: backFromVisit,
+             onContinue: () => {
++              if (!payment()) setPaymentError('Choose how this visit is paid');
++              if (!diagnosesDone())
++                setDiagnosisError('Choose or type a diagnosis');
++              if (!payment() || !diagnosesDone()) return;
+               setVisitConfirmed(true);
+               setWhoWanted(false);
+             },
++            onCancelVisit: () => setCancelAsk(true),
+           }))
+         : undefined
+     );
+     return (
+       <WhoDialog
+         inline={inline}
++        onFindingChange={(finding, back) => {
++          whoBack = back;
++          setWhoFinding(finding);
++        }}
++        aboveChoice={inline ? parkedBanner() : undefined}
+         underChoice={inline && recordsOnChoice() ? latestRecords() : undefined}
+         open={inline || whoOpen()}
+         population={POPULATION}
+@@ -5080,6 +5251,18 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+         fillBody
+         header={
+           <Header>
++            <Show when={headerBack()}>
++              {back => (
++                <Button
++                  variant="secondary"
++                  icon={<ChevronLeftIcon />}
++                  class={styles.headerBack}
++                  onClick={() => back().run()}
++                >
++                  {back().label}
++                </Button>
++              )}
++            </Show>
+             <Breadcrumb crumbs={crumbs()} />
+ 
+             {/*
+@@ -5149,19 +5332,9 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+               <Show when={view() === 'dispensing' && viewing() && !isCompact()}>
+                 {backToSale()}
+               </Show>
+-              <Show
+-                when={view() === 'dispensing' && !isPacking() && !isTally()}
+-              >
+-                <Button
+-                  variant="secondary"
+-                  icon={<PrinterIcon />}
+-                  title={t('button.export-or-print')}
+-                  disabled={!printRecord()}
+-                  onClick={() => setExporting(true)}
+-                >
+-                  {t('button.export-or-print')}
+-                </Button>
+-              </Show>
++              {/* louisatest (2026-12-11): no Export/Print in the header — it
++                  was greyed out on every new visit and read as broken. Print
++                  stays on the dispensed result, the one place it works. */}
+               {/*
+                * Today, from anywhere, at any moment — including mid-basket:
+                * the basket lives in the page's state, so looking at the day's
+@@ -5175,32 +5348,10 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                * question anybody has. The day's figures live one press away,
+                * in the report, where they are named.
+                */}
+-              {/* Today's dispenses, behind a quiet button that stays put —
+-                  see RecentMenu. The counter's only. */}
+-              <Show
+-                when={view() === 'dispensing' && !isPacking() && !isTally()}
+-              >
+-                <Show
+-                  when={dispensedList()}
+-                  fallback={
+-                    <RecentMenu records={records()} onOpen={setOpenRecord} />
+-                  }
+-                >
+-                  <button
+-                    type="button"
+-                    class={styles.recentTrigger}
+-                    aria-label="Dispensing records"
+-                    onClick={openRecords}
+-                  >
+-                    <ClockIcon />
+-                    {/* "Dispensing records" (2026-11-12), after "Recent", "Records" and "History"
+-                        did not say what is there. */}
+-                    <span class={styles.recentTriggerLabel}>
+-                      Dispensing records
+-                    </span>
+-                  </button>
+-                </Show>
+-              </Show>
++              {/* louisatest (2026-12-11): no Dispensing records button in
++                  the header — it pulled people off the visit mid-task. The
++                  records are the Back on Who is this for? and View all under
++                  Recently dispensed. */}
+               <Show
+                 when={view() === 'dispensing'}
+                 fallback={
+@@ -5216,10 +5367,10 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                   variant="secondary"
+                   icon={<BarIcon />}
+                   collapsible
+-                  title={`Today · ${dayShort()}`}
++                  title={`Today's report · ${dayShort()}`}
+                   onClick={() => setView('today')}
+                 >
+-                  Today · {dayOfMonth()}
++                  Today's report
+                 </Button>
+               </Show>
+ 
+@@ -5282,6 +5433,18 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                 />
+               </Show>
+             </HeaderButtons>
++            <Show when={cancelAsk()}>
++              <ConfirmDialog
++                open
++                onClose={() => setCancelAsk(false)}
++                title="Cancel this visit?"
++                message={`The visit for ${forWhom(recordedRecipient())} is not saved: who it is for, Paid by, the diagnosis and ${basket().length > 0 ? 'the medicines in the cart' : 'anything chosen'} are cleared. Nothing has been dispensed.`}
++                confirmLabel="Cancel visit"
++                confirmVariant="danger"
++                cancelLabel="Keep working"
++                onConfirm={cancelVisit}
++              />
++            </Show>
+             <Show when={exporting() && printRecord()}>
+               {record => (
+                 <ExportPrintDialog
+@@ -5594,6 +5757,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                       <Button variant="ghost" onClick={clearCart}>
+                         {editing() ? 'Discard changes' : 'Clear'}
+                       </Button>
++                      {cancelVisitButton()}
+                     </Show>
+                     <Button
+                       variant={editingEmpty() ? 'danger' : undefined}
+@@ -6254,6 +6418,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+                           <Button variant="ghost" onClick={clearCart}>
+                             {editing() ? 'Discard changes' : 'Clear'}
+                           </Button>
++                          {cancelVisitButton()}
+                         </Show>
+                         <Button
+                           variant={editingEmpty() ? 'danger' : undefined}
+@@ -6563,6 +6728,7 @@ export const HcDispensingPrototype = () => {
+             fromHistory()
+               ? () => {
+                   setOpenFromList(undefined);
++                  startNextFromList();
+                   setUiMode('simple');
+                 }
+               : undefined
+diff --git a/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx b/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
+index a1cdf09..4032013 100644
+--- a/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
++++ b/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
+@@ -122,7 +122,14 @@ export interface WhoDialogProps {
+     canContinue: boolean;
+     onBack: () => void;
+     onContinue: () => void;
++    /** louisatest: Cancel visit, in red at the foot of Visit details. */
++    onCancelVisit?: () => void;
+   };
++  /** louisatest: told when Find a patient opens or closes, with its Back,
++   *  so the page header's Back can step back from it. */
++  onFindingChange?: (finding: boolean, back: () => void) => void;
++  /** louisatest: shown above the choice (an unfinished visit to resume). */
++  aboveChoice?: JSX.Element;
+ }
+ 
+ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+@@ -341,6 +348,7 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+     setChose(false);
+     setTimeout(() => findChoice.focus(), 0);
+   };
++  createEffect(on(finding, now => props.onFindingChange?.(now, back)));
+ 
+   const choiceButton = (
+     icon: JSX.Element,
+@@ -670,7 +678,9 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+       class={styles.startChoices}
+       aria-labelledby="start-heading"
+     >
++      {props.aboveChoice}
+       <h2 id="start-heading" class={styles.startChoicesTitle}>
++        <span class={styles.stepLabel}>Step 1 of 3</span>
+         Who is this for?
+       </h2>
+       <p class={styles.startChoicesLead}>
+@@ -730,6 +740,9 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+       >
+         <div class={styles.startHead}>
+           <h2 id="start-heading" class={styles.startTitle}>
++            <span class={styles.stepLabel}>
++              {visiting() ? 'Step 2 of 3' : 'Step 1 of 3'}
++            </span>
+             {visiting() ? 'Add visit details' : 'Find a patient'}
+           </h2>
+           {newPatient()}
+@@ -737,6 +750,13 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+         {body()}
+         <div class={styles.startFoot}>
+           {backButton()}
++          <Show when={props.inline && props.visit?.onCancelVisit}>
++            {cancel => (
++              <Button variant="ghost" class={styles.cancelVisit} onClick={cancel()}>
++                Cancel visit
++              </Button>
++            )}
++          </Show>
+           <span />
+           {continueButton()}
+         </div>
+diff --git a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+index bf6fcf7..fae9210 100644
+--- a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
++++ b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+@@ -4274,7 +4274,7 @@ button.recentTrigger {
+   display: inline-flex;
+   gap: var(--space-1);
+   align-items: center;
+-  min-block-size: 2.5rem;
++  min-block-size: 3rem;
+   padding: var(--space-1) var(--space-3);
+   border: 1px solid var(--color-border-value);
+   border-radius: var(--radius-md);
+@@ -4861,3 +4861,67 @@ button.recentTrigger {
+   inline-size: 1.25rem;
+   block-size: 1.25rem;
+ }
++
++/* ─── louisatest (2026-12-11): wayfinding after the first round of notes ── */
++
++/* "Step 2 of 3", small above each Who step's title, so after an
++   interruption the nurse sees where she is. */
++.stepLabel {
++  display: block;
++  margin-block-end: var(--space-1);
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++  font-weight: 500;
++  letter-spacing: 0.02em;
++}
++
++/* Back, first in the page header, in the same place on every step. */
++.headerBack {
++  min-block-size: 2.75rem;
++  font-weight: 600;
++}
++
++/* Cancel visit: red, at the foot, away from Back and Continue. */
++.cancelVisit {
++  color: var(--error-main) !important;
++}
++
++/* An unfinished visit, offered back on Who is this for? */
++.parkedVisit {
++  max-inline-size: 48rem;
++  margin-inline: auto;
++  inline-size: 100%;
++}
++
++/* Diagnoses chosen, as chips under the search. */
++.dxChosen {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--space-2);
++  align-items: center;
++}
++
++.dxChosenLabel {
++  color: var(--text-secondary);
++  font-size: var(--text-sm);
++}
++
++.dxChip {
++  display: inline-flex;
++  gap: var(--space-1);
++  align-items: center;
++  min-block-size: 2.75rem;
++  padding-inline: var(--space-3) var(--space-2);
++  border: 1px solid var(--secondary-main);
++  border-radius: 999px;
++  background: color-mix(in srgb, var(--secondary-main) 12%, var(--bg-white));
++  color: var(--secondary-dark, var(--secondary-main));
++  font: inherit;
++  font-weight: 600;
++  cursor: pointer;
++}
++
++.dxChip svg {
++  inline-size: 1rem;
++  block-size: 1rem;
++}
+diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
+index 76de99c..06cb8b8 100644
+--- a/frontend/src/prototypes/lao/laoDictionary.ts
++++ b/frontend/src/prototypes/lao/laoDictionary.ts
+@@ -700,6 +700,18 @@ export const EXACT: Record<string, string> = {
+   'Select a form': 'ເລືອກແບບຟອມ',
+   'Export to Excel': 'ສົ່ງອອກເປັນ Excel',
+   'Download PDF': 'ດາວໂຫຼດ PDF',
++  // ─── louisatest 2026-12-11: Back, Cancel visit, steps, diagnosis ──────
++  'Step 1 of 3': 'ຂັ້ນຕອນທີ 1 ຈາກ 3',
++  'Step 2 of 3': 'ຂັ້ນຕອນທີ 2 ຈາກ 3',
++  'Cancel visit': 'ຍົກເລີກການມາກວດ',
++  'Cancel this visit?': 'ຍົກເລີກການມາກວດນີ້ບໍ?',
++  'Keep working': 'ເຮັດຕໍ່',
++  Discard: 'ຖິ້ມ',
++  "Today's report": 'ລາຍງານມື້ນີ້',
++  'Chosen:': 'ເລືອກແລ້ວ:',
++  'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
++  'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
++  'Search diagnosis, or type one not on the list': 'ຄົ້ນຫາການວິນິດໄສ, ຫຼື ພິມອັນທີ່ບໍ່ມີໃນລາຍການ',
+ };
+ 
+ /**
+@@ -850,6 +862,11 @@ export const PATTERNS: [string, string][] = [
+   ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
+   ['{0} minutes', '{0} ນາທີ'],
+   ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
++  ['You did not finish the visit for {0}.', 'ທ່ານຍັງບໍ່ໄດ້ສຳເລັດການມາກວດຂອງ {0}.'],
++  ['Medicines in the cart: {0}', 'ຢາໃນກະຕ່າ: {0}'],
++  ["Today's report · {0}", 'ລາຍງານມື້ນີ້ · {0}'],
++  ['Remove {0}', 'ເອົາ {0} ອອກ'],
++  ['The visit for {0} is not saved: who it is for, Paid by, the diagnosis and {1} are cleared. Nothing has been dispensed.', 'ການມາກວດຂອງ {0} ຈະບໍ່ຖືກບັນທຶກ: ຜູ້ຮັບ, ຈ່າຍໂດຍ, ການວິນິດໄສ ແລະ {1} ຈະຖືກລຶບອອກ. ຍັງບໍ່ໄດ້ຈ່າຍຢາຫຍັງ.'],
+ ];
+ 
+ /** Month and weekday names, as the dates show them ("Thu 11 Dec"). */
+-- 
+2.39.2 (Apple Git-143)
+
+
+From eaedcd6b5bf9c7ee79778b89653f65c668b737c3 Mon Sep 17 00:00:00 2001
+From: louisaw123 <louisa.w@msupply.foundation>
+Date: Fri, 11 Dec 2026 11:34:04 +1300
+Subject: [PATCH 7/7] louisatest: one Back on Find a patient; the page fits one
+ screen, names scroll inside
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../prototypes/hc-dispensing/WhoDialog.tsx    | 10 ++++++--
+ .../hc-dispensing/hcDispensing.module.css     | 25 +++++++++++++++++++
+ 2 files changed, 33 insertions(+), 2 deletions(-)
+
+diff --git a/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx b/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
+index 4032013..4d4193b 100644
+--- a/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
++++ b/frontend/src/prototypes/hc-dispensing/WhoDialog.tsx
+@@ -463,6 +463,9 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+           </FormRow>
+         </div>
+ 
++        {/* louisatest (2026-12-11): on the page, the list scrolls inside
++            itself so Find a patient fits on one screen. */}
++        <div class={props.inline ? styles.findResults : undefined}>
+         <Show
+           when={searching()}
+           fallback={
+@@ -656,6 +659,7 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+             </Show>
+           </Show>
+         </Show>
++        </div>
+       </Show>
+     </>
+   );
+@@ -736,6 +740,7 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+       <section
+         ref={el => (pageEl = el)}
+         class={styles.startPage}
++        data-fit={finding() ? '' : undefined}
+         aria-labelledby="start-heading"
+       >
+         <div class={styles.startHead}>
+@@ -748,8 +753,9 @@ export const WhoDialog = (props: WhoDialogProps): JSX.Element => {
+           {newPatient()}
+         </div>
+         {body()}
+-        <div class={styles.startFoot}>
+-          {backButton()}
++        {/* No Back here on the page (2026-12-11): the header's Back does
++            it, and two Backs read as two different things. */}
++        <div class={styles.startFoot} hidden={finding() || undefined}>
+           <Show when={props.inline && props.visit?.onCancelVisit}>
+             {cancel => (
+               <Button variant="ghost" class={styles.cancelVisit} onClick={cancel()}>
+diff --git a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+index fae9210..36abdfb 100644
+--- a/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
++++ b/frontend/src/prototypes/hc-dispensing/hcDispensing.module.css
+@@ -4925,3 +4925,28 @@ button.recentTrigger {
+   inline-size: 1rem;
+   block-size: 1rem;
+ }
++
++/* Find a patient on ONE screen (2026-12-11): the card fills the region's
++   height and only the list of names scrolls, inside it. */
++.startRegion:has(> .startPage[data-fit]) {
++  display: flex;
++  flex-direction: column;
++  overflow: hidden;
++}
++
++.startPage[data-fit] {
++  flex: 1;
++  min-block-size: 0;
++  inline-size: 100%;
++}
++
++.startPage[data-fit] .findResults {
++  flex: 1;
++  min-block-size: 0;
++  overflow: auto;
++  scrollbar-width: thin;
++}
++
++.startFoot[hidden] {
++  display: none;
 +}
 -- 
 2.39.2 (Apple Git-143)
