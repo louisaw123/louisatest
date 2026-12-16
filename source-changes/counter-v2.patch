@@ -1686,7 +1686,7 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..7404c90
+index 0000000..1543750
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 @@ -0,0 +1,1876 @@
@@ -3165,7 +3165,7 @@ index 0000000..7404c90
 +            <aside class={styles.cart}>
 +              <div class={styles.cartTop}>
 +                <b>
-+                  <span>To dispense</span>
++                  <span>{locked() ? 'Dispensed' : 'To dispense'}</span>
 +                  {cart().length ? ` (${cart().length})` : ''}
 +                </b>
 +              </div>
@@ -3568,10 +3568,10 @@ index 0000000..7404c90
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..2d7eac3
+index 0000000..518cab9
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1339 @@
+@@ -0,0 +1,1389 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -4742,7 +4742,7 @@ index 0000000..2d7eac3
 +.visit[data-locked] .qty:disabled {
 +  border-color: transparent;
 +  background: none;
-+  color: var(--text-body);
++  color: inherit;
 +  font-weight: var(--weight-semibold);
 +  opacity: 1;
 +  cursor: default;
@@ -4910,4 +4910,54 @@ index 0000000..2d7eac3
 +/* Locked: the whole visit sits on the grey, the patient card included. */
 +.visit[data-locked] {
 +  background: var(--bg-group-dark);
++}
++
++/* Locked look (option L, Louisa 2026-12-16): the original grey page with
++   softer greys — a grey patient band, a grey cart header in place of the
++   black one, a white cart — and the recorded values in slate blue (the
++   action blue mixed into the body text), so they read as filed values. */
++.visit[data-locked] .patientCard {
++  background: var(--bg-group-main);
++  border-color: var(--gray-light);
++}
++
++.visit[data-locked] .avatar {
++  background: var(--bg-group-dark);
++  color: var(--gray-dark);
++}
++
++.visit[data-locked] .details {
++  border-inline-start-color: var(--gray-light);
++}
++
++.visit[data-locked] .details dt,
++.visit[data-locked] .summaryGrid > * > :first-child {
++  color: var(--gray-dark);
++  font-weight: var(--weight-medium);
++}
++
++.visit[data-locked] .details dd,
++.visit[data-locked] .summaryGrid > * > :last-child,
++.visit[data-locked] .lines,
++.visit[data-locked] .total {
++  color: color-mix(in srgb, var(--secondary-dark) 35%, var(--text-body));
++}
++
++.visit[data-locked] .summaryGrid > * > :last-child {
++  font-weight: var(--weight-medium);
++}
++
++.visit[data-locked] .lockedTag {
++  padding: var(--space-1) var(--space-3);
++  border-radius: 999px;
++  background: var(--bg-group-main);
++  color: var(--gray-dark);
++}
++
++.visit[data-locked] .cartTop {
++  background: color-mix(in srgb, var(--text-body) 75%, var(--bg-white));
++}
++
++.visit[data-locked] .lines {
++  background: var(--bg-white);
 +}
