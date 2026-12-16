@@ -1302,7 +1302,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..d74fafb 100644
+index 06cb8b8..5ec2878 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1339,7 +1339,15 @@ index 06cb8b8..d74fafb 100644
    "You don't have permission to edit patients": 'ທ່ານບໍ່ມີສິດແກ້ໄຂຄົນເຈັບ',
    'Search other diagnoses': 'ຄົ້ນຫາການວິນິດໄສອື່ນ',
  
-@@ -432,7 +428,7 @@ export const EXACT: Record<string, string> = {
+@@ -275,6 +271,7 @@ export const EXACT: Record<string, string> = {
+   'Dispensing record': 'ບັນທຶກການຈ່າຍຢາ',
+   Total: 'ຍອດລວມ',
+   'Dispensed by': 'ຈ່າຍຢາໂດຍ',
++  'Pharmacy Sign': 'ລາຍເຊັນເພສັດ',
+   'You do not have permission to cancel a finished dispense.':
+     'ທ່ານບໍ່ມີສິດຍົກເລີກການຈ່າຍຢາທີ່ສຳເລັດແລ້ວ.',
+   'Not chosen': 'ຍັງບໍ່ໄດ້ເລືອກ',
+@@ -432,7 +429,7 @@ export const EXACT: Record<string, string> = {
    'Choose…': 'ເລືອກ…',
    Yesterday: 'ມື້ວານ',
    'Recent patients': 'ຄົນເຈັບຫຼ້າສຸດ',
@@ -1348,7 +1356,7 @@ index 06cb8b8..d74fafb 100644
      'ບໍ່ພົບຢູ່ນີ້. ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້.',
    'No matches here · at another health facility:':
      'ບໍ່ພົບຢູ່ນີ້ · ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
-@@ -557,7 +553,8 @@ export const EXACT: Record<string, string> = {
+@@ -557,7 +554,8 @@ export const EXACT: Record<string, string> = {
    'Still to count': 'ຍັງຕ້ອງນັບ',
    'Count what is still in the bag and type it in. Anything left goes back on the clinic shelf — you do not need to do the sums.':
      'ນັບສິ່ງທີ່ຍັງຢູ່ໃນກະເປົ໋າ ແລ້ວພິມໃສ່. ສິ່ງທີ່ເຫຼືອຈະກັບຄືນໄປຊັ້ນຂອງສຸກສາລາ — ທ່ານບໍ່ຈຳເປັນຕ້ອງຄິດໄລ່.',
@@ -1358,7 +1366,7 @@ index 06cb8b8..d74fafb 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -668,10 +665,10 @@ export const EXACT: Record<string, string> = {
+@@ -668,10 +666,10 @@ export const EXACT: Record<string, string> = {
  
    // ─── Payment ──────────────────────────────────────────────────────────
    Cash: 'ເງິນສົດ',
@@ -1373,7 +1381,7 @@ index 06cb8b8..d74fafb 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +680,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +681,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -1383,7 +1391,7 @@ index 06cb8b8..d74fafb 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +707,85 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +708,85 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -1470,7 +1478,7 @@ index 06cb8b8..d74fafb 100644
  };
  
  /**
-@@ -719,6 +793,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +794,14 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -1485,7 +1493,7 @@ index 06cb8b8..d74fafb 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +808,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +809,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -1497,7 +1505,7 @@ index 06cb8b8..d74fafb 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +845,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +846,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -1524,7 +1532,7 @@ index 06cb8b8..d74fafb 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +885,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +886,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -1584,7 +1592,7 @@ index 06cb8b8..d74fafb 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +967,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +968,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -1613,7 +1621,7 @@ index 06cb8b8..d74fafb 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +995,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +996,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -1676,7 +1684,7 @@ index 06cb8b8..d74fafb 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1070,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1071,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -1763,10 +1771,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..e7cde39
+index 0000000..ac115ba
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,1876 @@
+@@ -0,0 +1,1877 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -3454,6 +3462,7 @@ index 0000000..e7cde39
 +                  </tr>
 +                </tbody>
 +              </table>
++              <div class={styles.receiptSign}>Pharmacy Sign</div>
 +              <div class={styles.receiptActions}>
 +                <Button
 +                  variant="secondary"
@@ -3645,10 +3654,10 @@ index 0000000..e7cde39
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..a379c73
+index 0000000..ce6a21c
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1412 @@
+@@ -0,0 +1,1447 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -4550,6 +4559,11 @@ index 0000000..a379c73
 +  gap: var(--space-2);
 +}
 +
++/* Paper only: a space at the bottom right for the pharmacist to sign. */
++.receiptSign {
++  display: none;
++}
++
 +.next {
 +  flex: 1;
 +  justify-content: center;
@@ -4574,6 +4588,16 @@ index 0000000..a379c73
 +
 +  .receiptActions {
 +    display: none;
++  }
++
++  .receiptSign {
++    display: block;
++    inline-size: 16rem;
++    margin-block-start: calc(var(--space-6) * 2);
++    margin-inline-start: auto;
++    padding-block-start: var(--space-1);
++    border-block-start: 1px solid var(--text-body);
++    text-align: center;
 +  }
 +}
 +
@@ -5060,4 +5084,24 @@ index 0000000..a379c73
 +
 +.visit[data-locked] .lines {
 +  background: var(--bg-white);
++}
++
++/* A finger, not a mouse (the Galaxy Tab): the counter's own small controls
++   grow to the shared tap target, as the library's buttons already do. */
++@media (pointer: coarse) {
++  .line {
++    grid-template-columns:
++      minmax(0, 1fr) 3.75rem 3.75rem 5rem
++      var(--touch-target);
++  }
++
++  .remove {
++    min-inline-size: var(--touch-target);
++    min-block-size: var(--touch-target);
++  }
++
++  .qty,
++  .chip {
++    min-block-size: var(--touch-target);
++  }
 +}
