@@ -11,6 +11,16 @@ index 754fea1..3575990 100644
      <script>
        // Apply the persisted theme before first paint so a dark-theme user
        // never sees a flash of light (key shared with ThemeToggle).
+diff --git a/frontend/src/prototypes/PrototypesApp.tsx b/frontend/src/prototypes/PrototypesApp.tsx
+index bcd3d8e..10f7a38 100644
+--- a/frontend/src/prototypes/PrototypesApp.tsx
++++ b/frontend/src/prototypes/PrototypesApp.tsx
+@@ -1,4 +1,5 @@
+ import { createEffect, createSignal, onCleanup, Show } from 'solid-js';
++import './lao/laoFont.css';
+ import { Dynamic } from 'solid-js/web';
+ import { AppShell } from '../ui/layout/AppShell/AppShell';
+ import type { NavLeaf } from '../ui/layout/AppShell/navModel';
 diff --git a/frontend/src/prototypes/demoShell.ts b/frontend/src/prototypes/demoShell.ts
 index 028eb09..3956f0e 100644
 --- a/frontend/src/prototypes/demoShell.ts
@@ -5104,4 +5114,39 @@ index 0000000..ce6a21c
 +  .chip {
 +    min-block-size: var(--touch-target);
 +  }
++}
+diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
+new file mode 100644
+index 0000000..154b974
+--- /dev/null
++++ b/frontend/src/prototypes/lao/laoFont.css
+@@ -0,0 +1,29 @@
++/*
++ * louisatest: a real Lao font for the prototype.
++ *
++ * Inter has no Lao letters, so without this each device fills them in from
++ * whatever it has (a different face on Samsung, Mac and Windows), and Lao read
++ * visibly smaller than the English beside it. Noto Sans Lao (SIL OFL, see
++ * fonts/OFL-LICENSE.txt) is bundled, not fetched from Google, so it works on a
++ * health-centre tablet with a weak connection. The file is only the Lao subset
++ * (unicode-range below), so English and numbers stay in Inter.
++ */
++@font-face {
++  font-family: 'Noto Sans Lao Variable';
++  font-style: normal;
++  font-display: swap;
++  font-weight: 100 900;
++  src: url('./fonts/noto-sans-lao-lao-wght-normal.woff2')
++    format('woff2-variations');
++  unicode-range: U+0E81-0EDF, U+200C-200D, U+25CC;
++  /* Lao has no capitals, so at Inter's size its letters (about Inter's
++     x-height) read a size smaller than the English beside them; 110% sets
++     them between Inter's x-height and cap height, where they read level. */
++  size-adjust: 110%;
++}
++
++:root {
++  --font-sans:
++    'Inter Variable', 'Noto Sans Lao Variable', system-ui, -apple-system,
++    'Segoe UI', Roboto, sans-serif;
 +}
