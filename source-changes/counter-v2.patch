@@ -291,6 +291,19 @@ index 9dace6e..1b0bcb7 100644
      },
      ...all,
    ]);
+diff --git a/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx b/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx
+index 2688fda..4263d2e 100644
+--- a/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx
++++ b/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx
+@@ -46,7 +46,7 @@ export interface DispensedDialogProps {
+   record: DispenseRecord;
+   /** The patient's name and ID, or "Unnamed patient". */
+   who: string;
+-  /** "Cash", "Government insurance"… */
++  /** "Cash", "National Health Insurance"… */
+   paidBy: string;
+   /** Paid at the counter: show the costs and the total to collect. */
+   collect: boolean;
 diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
 index adb67a7..65629cc 100644
 --- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
@@ -362,7 +375,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..23f2f70 100644
+index 6f0efc9..63cf957 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,11 @@ export interface Pack {
@@ -1120,7 +1133,56 @@ index 6f0efc9..23f2f70 100644
    'ferrous',
  ];
  
-@@ -1139,7 +1273,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -675,20 +809,24 @@ export const CARE_LABEL: Record<CareType, string> = {
+  * the facility per prescription. What changes is who the money is collected
+  * FROM, which is what the day report splits by.
+  */
+-export type PaymentType = 'cash' | 'govt-insurance' | 'private-insurance';
+-
+-export const PAYMENT_OPTIONS: SelectOption[] = [
+-  { value: 'cash', label: 'Cash' },
+-  { value: 'govt-insurance', label: 'Health insurance, government' },
+-  { value: 'private-insurance', label: 'Health insurance, private' },
+-];
++/* Louisa's list (2026-12-17): Cash, National Health Insurance, SSO (social
++   security), Private Health Insurance, Deferred (paid later). The stored
++   ids of the first three are kept, so seeded records relabel themselves. */
++export type PaymentType =
++  'cash' | 'govt-insurance' | 'sso' | 'private-insurance' | 'deferred';
+ 
+ export const PAYMENT_LABEL: Record<PaymentType, string> = {
+   cash: 'Cash',
+-  'govt-insurance': 'Government insurance',
+-  'private-insurance': 'Private insurance',
++  'govt-insurance': 'National Health Insurance',
++  sso: 'SSO',
++  'private-insurance': 'Private Health Insurance',
++  deferred: 'Deferred',
+ };
+ 
++export const PAYMENT_OPTIONS: SelectOption[] = (
++  Object.keys(PAYMENT_LABEL) as PaymentType[]
++).map(value => ({ value, label: PAYMENT_LABEL[value] }));
++
+ /*
+  * PROTOTYPE PREFERENCES — money (Prototype settings).
+  *
+@@ -1120,7 +1258,13 @@ export const dayByPayment = (
+               totals[record.visit.payment] + recordTotal(record),
+           }
+         : totals,
+-    { cash: 0, 'govt-insurance': 0, 'private-insurance': 0 }
++    {
++      cash: 0,
++      'govt-insurance': 0,
++      sso: 0,
++      'private-insurance': 0,
++      deferred: 0,
++    }
+   );
+ 
+ /**
+@@ -1139,7 +1283,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1129,7 +1191,7 @@ index 6f0efc9..23f2f70 100644
        ],
      },
      {
-@@ -1198,7 +1332,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1198,7 +1342,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'private-insurance',
          adminFee: 10000,
        },
@@ -1138,7 +1200,7 @@ index 6f0efc9..23f2f70 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1364,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1374,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1147,7 +1209,7 @@ index 6f0efc9..23f2f70 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1376,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1386,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1156,7 +1218,7 @@ index 6f0efc9..23f2f70 100644
      })),
    ];
  };
-@@ -1294,11 +1428,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1438,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1240,7 +1302,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..0290629 100644
+index 06cb8b8..d74fafb 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1296,6 +1358,21 @@ index 06cb8b8..0290629 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
+@@ -668,10 +665,10 @@ export const EXACT: Record<string, string> = {
+ 
+   // ─── Payment ──────────────────────────────────────────────────────────
+   Cash: 'ເງິນສົດ',
+-  'Health insurance, government': 'ປະກັນສຸຂະພາບ, ຂອງລັດ',
+-  'Health insurance, private': 'ປະກັນສຸຂະພາບ, ເອກະຊົນ',
+-  'Government insurance': 'ປະກັນສຸຂະພາບຂອງລັດ',
+-  'Private insurance': 'ປະກັນສຸຂະພາບເອກະຊົນ',
++  'National Health Insurance': 'ປະກັນສຸຂະພາບແຫ່ງຊາດ',
++  SSO: 'ປະກັນສັງຄົມ (SSO)',
++  'Private Health Insurance': 'ປະກັນສຸຂະພາບເອກະຊົນ',
++  Deferred: 'ຈ່າຍພາຍຫຼັງ',
+ 
+   // ─── Stock to fix (outreach differences) ──────────────────────────────
+   'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
 @@ -683,8 +680,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
@@ -1686,7 +1763,7 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..1543750
+index 0000000..e7cde39
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 @@ -0,0 +1,1876 @@
@@ -1821,7 +1898,7 @@ index 0000000..1543750
 +   set per store). */
 +const feeFor = (care: CareType) => DEFAULT_ADMIN_FEES[care];
 +const CARES: CareType[] = ['outpatient', 'inpatient'];
-+const PAYMENTS: PaymentType[] = ['cash', 'govt-insurance', 'private-insurance'];
++const PAYMENTS = Object.keys(PAYMENT_LABEL) as PaymentType[];
 +
 +/* A–Z in the page language's own alphabet: with <html lang="lo"> Lao names
 +   sort in Lao order (by consonant, past a leading vowel sign). */
@@ -2928,7 +3005,7 @@ index 0000000..1543750
 +                      Paid by <span class={styles.req}>*</span>
 +                    </span>
 +                    <div
-+                      class={styles.seg}
++                      class={`${styles.seg} ${styles.segWrap}`}
 +                      role="radiogroup"
 +                      aria-label="Paid by"
 +                    >
@@ -3568,10 +3645,10 @@ index 0000000..1543750
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..518cab9
+index 0000000..a379c73
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1389 @@
+@@ -0,0 +1,1412 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -3963,6 +4040,29 @@ index 0000000..518cab9
 +.seg button:focus-visible {
 +  outline: none;
 +  box-shadow: inset var(--focus-ring);
++}
++
++/* Paid by has five options, two of them long: separate buttons that wrap
++   to a second row rather than one joined bar with squashed labels. */
++.seg.segWrap {
++  display: flex;
++  flex-wrap: wrap;
++  gap: var(--space-2);
++  border: 0;
++  overflow: visible;
++  background: none;
++}
++
++.seg.segWrap button {
++  border: 1px solid var(--input-border);
++  border-radius: var(--radius-md);
++  background: var(--bg-white);
++  white-space: nowrap;
++}
++
++.seg.segWrap button[aria-checked='true'] {
++  border-color: var(--secondary-main);
++  background: var(--secondary-main);
 +}
 +
 +.field[data-needed] .seg,
