@@ -2122,10 +2122,25 @@ index 06cb8b8..0e91405 100644
    people: 'ຄົນ',
    patient: 'ຄົນເຈັບ',
 diff --git a/frontend/src/prototypes/pins.module.css b/frontend/src/prototypes/pins.module.css
-index fdeae1c..588638b 100644
+index fdeae1c..f2954d3 100644
 --- a/frontend/src/prototypes/pins.module.css
 +++ b/frontend/src/prototypes/pins.module.css
-@@ -155,3 +155,20 @@
+@@ -100,9 +100,13 @@
+ 
+ .hint {
+   position: fixed;
+-  inset-block-end: var(--space-6);
++  /* louisatest: at the top, under the prototype bar — at the bottom it
++     covered the Dispense button and Clear / Exit visit, and on a tablet the
++     keyboard covers the bottom anyway. */
++  inset-block-start: calc(var(--vv-top, 0px) + 3.25rem);
+   inset-inline-start: 50%;
+   z-index: 1200;
++  max-inline-size: calc(100vw - 2rem);
+   display: flex;
+   align-items: center;
+   gap: var(--space-3);
+@@ -155,3 +159,38 @@
  :global(html[data-commenting]) :global(:disabled) {
    pointer-events: none;
  }
@@ -2146,8 +2161,26 @@ index fdeae1c..588638b 100644
 +  font-size: var(--text-sm);
 +  cursor: pointer;
 +}
++
++/* louisatest: while the on-screen keyboard is up the visible area is small,
++   so the hint steps aside for the note being typed. */
++:global(html[data-kb]) .hint {
++  display: none;
++}
++
++/* louisatest: never taller than the visible area (with the keyboard up it
++   is about half the screen), and the screenshot shrinks to leave the note
++   box room. */
++.bubble {
++  max-block-size: calc(var(--vv-h, 100dvh) - 1rem);
++  overflow: auto;
++}
++
++:global(html[data-kb]) .bubbleShot {
++  max-block-size: 4.5rem;
++}
 diff --git a/frontend/src/prototypes/pins.tsx b/frontend/src/prototypes/pins.tsx
-index d830ef1..1a5b201 100644
+index d830ef1..87d730a 100644
 --- a/frontend/src/prototypes/pins.tsx
 +++ b/frontend/src/prototypes/pins.tsx
 @@ -234,6 +234,10 @@ export const CommentModeButton = () => (
@@ -2161,7 +2194,15 @@ index d830ef1..1a5b201 100644
      onClick={toggleCommenting}
    >
      Comment
-@@ -538,6 +542,21 @@ export const PinLayer = (props: {
+@@ -492,6 +496,7 @@ export const PinLayer = (props: {
+             label={d().pin.label}
+             x={d().pin.x}
+             y={d().pin.y}
++            sticky
+           >
+             {spot => (
+               <>
+@@ -538,6 +543,21 @@ export const PinLayer = (props: {
              {/* No Comment button over a dialog (Ling, 2026-11-17: it sat on
                  the dialog's own buttons). C, or Alt+Shift+C in a text field,
                  still starts comment mode there; this strip then shows. */}
@@ -2183,6 +2224,113 @@ index d830ef1..1a5b201 100644
              <Show when={commenting()}>
                <div class={styles.hint} {...{ [UI]: '' }} role="status">
                  Comment mode: click anywhere and type. Enter saves; clicking
+@@ -584,9 +604,14 @@ const Placed = (props: {
+   label: string;
+   x: number;
+   y: number;
++  /** Stay up at the last place seen when the anchor scrolls away or hides,
++      as a note being written must: a keyboard opening or the layout changing
++      under it would otherwise close it and lose what was typed. */
++  sticky?: boolean;
+   children: (spot: Accessor<Spot>) => JSX.Element;
+ }) => {
+   let el: Element | null = null;
++  let seen = false;
+   // Held for the frame between the anchor leaving and the portal unmounting.
+   let lastSpot: Spot = { left: 0, top: 0, mount: document.body };
+   const spot = createMemo(() => {
+@@ -600,10 +625,19 @@ const Placed = (props: {
+       else if (found || frame() % 30 === 0) el = byLabel(props.label) ?? found;
+     }
+     const next = spotOf(el, props.x, props.y);
+-    if (next) lastSpot = next;
++    if (next) {
++      lastSpot = next;
++      seen = true;
++    }
+     return next;
+   });
+-  const mount = createMemo(() => spot()?.mount);
++  const mount = createMemo(
++    () =>
++      spot()?.mount ??
++      (props.sticky && seen && lastSpot.mount.isConnected
++        ? lastSpot.mount
++        : undefined),
++  );
+ 
+   return (
+     <Show when={mount()} keyed>
+@@ -687,21 +721,51 @@ const Bubble = (props: {
+   // Seeded once per opening: the bubble remounts each time it opens.
+   // eslint-disable-next-line solid/reactivity
+   const [text, setText] = createSignal(props.text);
++  /*
++   * louisatest: kept inside the VISIBLE area — on a tablet the on-screen
++   * keyboard covers the bottom of the page, and a note pinned low down (the
++   * cart, the Dispense button) opened behind it. The visual viewport is
++   * what is left above the keys, so the bubble rides up into it. Its height
++   * is measured as it changes (a screenshot loading makes it taller).
++   */
++  const vv = window.visualViewport;
++  const readView = () => ({
++    top: vv?.offsetTop ?? 0,
++    height: vv?.height ?? innerHeight,
++    width: vv?.width ?? innerWidth,
++  });
++  const [view, setView] = createSignal(readView());
++  const [boxHeight, setBoxHeight] = createSignal(200);
++  const onView = () => setView(readView());
++  vv?.addEventListener('resize', onView);
++  vv?.addEventListener('scroll', onView);
++  window.addEventListener('resize', onView);
++  const sizer = new ResizeObserver(() => {
++    if (box) setBoxHeight(box.offsetHeight);
++  });
++  onCleanup(() => {
++    vv?.removeEventListener('resize', onView);
++    vv?.removeEventListener('scroll', onView);
++    window.removeEventListener('resize', onView);
++    sizer.disconnect();
++  });
+   const left = () =>
+-    Math.max(8, Math.min(props.spot().left + 18, innerWidth - BUBBLE_PX - 8));
+-  // Kept on screen by its measured height, which a screenshot adds to.
++    Math.max(8, Math.min(props.spot().left + 18, view().width - BUBBLE_PX - 8));
+   const top = () =>
+     Math.max(
+-      8,
++      view().top + 8,
+       Math.min(
+         props.spot().top + 18,
+-        innerHeight - (box?.offsetHeight ?? 200) - 8
++        view().top + view().height - boxHeight() - 8
+       )
+     );
+ 
+   return (
+     <div
+-      ref={box}
++      ref={el => {
++        box = el;
++        sizer.observe(el);
++      }}
+       class={styles.bubble}
+       style={{ left: `${left()}px`, top: `${top()}px` }}
+       role="group"
+@@ -747,11 +811,7 @@ const Bubble = (props: {
+           </Button>
+         </Show>
+         <span class={styles.bubbleSpacer} />
+-        <Button
+-          size="small"
+-          variant="ghost"
+-          onClick={() => props.onCancel()}
+-        >
++        <Button size="small" variant="ghost" onClick={() => props.onCancel()}>
+           Cancel
+         </Button>
+         <Button size="small" onClick={() => props.onSave(text())}>
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
 index 0000000..582afc7
@@ -4373,10 +4521,10 @@ index 0000000..582afc7
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..eb7bfaf
+index 0000000..24eec51
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1612 @@
+@@ -0,0 +1,1620 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -5988,6 +6136,14 @@ index 0000000..eb7bfaf
 +.tapBox[aria-disabled='true'] {
 +  cursor: default;
 +  background: var(--color-surface-subtle, #f5f6f8);
++}
++
++/* The tablet keyboard is up and a visit field is being typed in: To dispense
++   (list, total and Dispense) steps out so the field and its list have the
++   room. It comes back as soon as the keyboard closes. */
++:global(html[data-kb]) .visit:has(:is(input, textarea):focus) .cart,
++:global(html[data-kb]) .visit:has(:is(input, textarea):focus) .cart > * {
++  display: none !important;
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
