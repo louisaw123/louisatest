@@ -11,8 +11,41 @@ index 754fea1..3575990 100644
      <script>
        // Apply the persisted theme before first paint so a dark-theme user
        // never sees a flash of light (key shared with ThemeToggle).
+diff --git a/frontend/src/prototypes/PrototypesApp.module.css b/frontend/src/prototypes/PrototypesApp.module.css
+index 73fa0fe..6ba8ba8 100644
+--- a/frontend/src/prototypes/PrototypesApp.module.css
++++ b/frontend/src/prototypes/PrototypesApp.module.css
+@@ -206,3 +206,28 @@
+ .frame :global(th) {
+   white-space: nowrap;
+ }
++
++/* ── louisatest: New patient above the keyboard ───────────────────────
++ * While the on-screen keyboard is up (<html data-kb>, set in
++ * PrototypesApp.tsx), the New patient form fits the area left above it:
++ * the fields scroll inside, and Cancel / Save & dispense sit right above
++ * the keys, so there is no scrolling down to reach them. */
++:global(html[data-kb]) :global(dialog[data-testid='create-patient-dialog'][open]) {
++  display: flex;
++  flex-direction: column;
++  margin-block: calc(var(--vv-top, 0px) + 0.5rem) auto;
++  block-size: auto;
++  max-block-size: calc(var(--vv-h, 100dvh) - 1rem);
++}
++
++:global(html[data-kb]) :global(dialog[data-testid='create-patient-dialog'][data-fullscreen][open]) {
++  margin-block-start: var(--vv-top, 0px);
++  block-size: var(--vv-h, 100dvh);
++  max-block-size: var(--vv-h, 100dvh);
++}
++
++:global(html[data-kb]) :global(dialog[data-testid='create-patient-dialog'][open]) > :global(div:first-child) {
++  flex: 1 1 auto;
++  min-block-size: 0;
++  max-block-size: 100%;
++}
 diff --git a/frontend/src/prototypes/PrototypesApp.tsx b/frontend/src/prototypes/PrototypesApp.tsx
-index bcd3d8e..10f7a38 100644
+index bcd3d8e..9802aa4 100644
 --- a/frontend/src/prototypes/PrototypesApp.tsx
 +++ b/frontend/src/prototypes/PrototypesApp.tsx
 @@ -1,4 +1,5 @@
@@ -21,6 +54,49 @@ index bcd3d8e..10f7a38 100644
  import { Dynamic } from 'solid-js/web';
  import { AppShell } from '../ui/layout/AppShell/AppShell';
  import type { NavLeaf } from '../ui/layout/AppShell/navModel';
+@@ -81,6 +82,42 @@ export function PrototypesApp() {
+ 
+   const active = () => prototypes.find(p => p.id === activeId());
+ 
++  /*
++   * louisatest: the on-screen keyboard. Whether or not the browser shrinks
++   * the page for it, the visible area is told to CSS (--vv-h, --vv-top) and
++   * <html data-kb> marks the keyboard being up, so the New patient form can
++   * keep Cancel and Save & dispense just above the keys.
++   */
++  const vv = window.visualViewport;
++  if (vv) {
++    let tallest = 0;
++    let width = 0;
++    const onVv = () => {
++      const root = document.documentElement;
++      // A turn of the tablet starts over: portrait and landscape differ.
++      if (Math.abs(vv.width - width) > 40) tallest = 0;
++      width = vv.width;
++      tallest = Math.max(tallest, vv.height, window.innerHeight);
++      root.style.setProperty('--vv-h', `${vv.height}px`);
++      root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
++      const kb =
++        vv.height < tallest - 120 &&
++        !!document.activeElement?.matches('input, textarea, [contenteditable]');
++      if (kb) root.dataset.kb = '';
++      else delete root.dataset.kb;
++    };
++    onVv();
++    vv.addEventListener('resize', onVv);
++    vv.addEventListener('scroll', onVv);
++    document.addEventListener('focusin', onVv);
++    document.addEventListener('focusout', () => setTimeout(onVv, 50));
++    onCleanup(() => {
++      vv.removeEventListener('resize', onVv);
++      vv.removeEventListener('scroll', onVv);
++      document.removeEventListener('focusin', onVv);
++    });
++  }
++
+   /*
+    * Document direction/lang, driven by the locale signal — mirrors App.tsx (the
+    * app's single owner), which doesn't run on this branch. Here so a prototype
 diff --git a/frontend/src/prototypes/demoShell.ts b/frontend/src/prototypes/demoShell.ts
 index 028eb09..3956f0e 100644
 --- a/frontend/src/prototypes/demoShell.ts
@@ -385,7 +461,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..63cf957 100644
+index 6f0efc9..dee5cef 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,11 @@ export interface Pack {
@@ -1177,7 +1253,26 @@ index 6f0efc9..63cf957 100644
  /*
   * PROTOTYPE PREFERENCES — money (Prototype settings).
   *
-@@ -1120,7 +1258,13 @@ export const dayByPayment = (
+@@ -753,8 +891,18 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
+  * charged AT THE TIME — copied onto the record, so changing the store's fee
+  * later does not rewrite the morning's takings.
+  */
++export type MaritalStatus = 'under5' | 'single' | 'widowed' | 'married';
++export const MARITAL_LABEL: Record<MaritalStatus, string> = {
++  under5: '< 5',
++  single: 'Single',
++  widowed: 'Widowed',
++  married: 'Married',
++};
++
+ export interface Visit {
+   care: CareType;
++  /** Asked after Patient type; optional. */
++  marital?: MaritalStatus;
+   payment: PaymentType;
+   adminFee: number;
+ }
+@@ -1120,7 +1268,13 @@ export const dayByPayment = (
                totals[record.visit.payment] + recordTotal(record),
            }
          : totals,
@@ -1192,7 +1287,7 @@ index 6f0efc9..63cf957 100644
    );
  
  /**
-@@ -1139,7 +1283,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1139,7 +1293,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1201,7 +1296,7 @@ index 6f0efc9..63cf957 100644
        ],
      },
      {
-@@ -1198,7 +1342,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1198,7 +1352,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'private-insurance',
          adminFee: 10000,
        },
@@ -1210,7 +1305,7 @@ index 6f0efc9..63cf957 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1374,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1384,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1219,7 +1314,7 @@ index 6f0efc9..63cf957 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1386,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1396,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1228,7 +1323,7 @@ index 6f0efc9..63cf957 100644
      })),
    ];
  };
-@@ -1294,11 +1438,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1448,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1781,10 +1876,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..ac115ba
+index 0000000..4daa8fe
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,1877 @@
+@@ -0,0 +1,1957 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -1816,6 +1911,7 @@ index 0000000..ac115ba
 +import { createFocusTarget } from '../../ui/utils/createFocusTarget';
 +import {
 +  CheckCircleIcon,
++  ChevronDownIcon,
 +  ClockIcon,
 +  CloseIcon,
 +  LockIcon,
@@ -1849,6 +1945,8 @@ index 0000000..ac115ba
 +  MEDICINES,
 +  PAYMENT_LABEL,
 +  type CareType,
++  MARITAL_LABEL,
++  type MaritalStatus,
 +  units,
 +  createClinicClock,
 +  displayCurrency,
@@ -1891,6 +1989,7 @@ index 0000000..ac115ba
 +  kind: 'new' | 'added' | 'edited';
 +  record: DispenseRecord;
 +  care: CareType;
++  marital?: MaritalStatus;
 +  at: string;
 +  who: string;
 +  code?: string;
@@ -1916,6 +2015,9 @@ index 0000000..ac115ba
 +   set per store). */
 +const feeFor = (care: CareType) => DEFAULT_ADMIN_FEES[care];
 +const CARES: CareType[] = ['outpatient', 'inpatient'];
++/* Marital status, asked after Patient type (Laos reporting). Under 5s are
++   their own answer rather than "Single". */
++const MARITALS: MaritalStatus[] = ['under5', 'single', 'widowed', 'married'];
 +const PAYMENTS = Object.keys(PAYMENT_LABEL) as PaymentType[];
 +
 +/* A–Z in the page language's own alphabet: with <html lang="lo"> Lao names
@@ -2151,12 +2253,22 @@ index 0000000..ac115ba
 +  const [patient, setPatient] = createSignal<CounterPatient | null>(null);
 +  const [payment, setPayment] = createSignal<PaymentType | null>(null);
 +  const [care, setCare] = createSignal<CareType>('outpatient');
++  const [marital, setMarital] = createSignal<MaritalStatus | null>(null);
 +  /** A finished record opened again: Dispense saves over it. */
 +  const [editing, setEditing] = createSignal<DispenseRecord | null>(null);
 +  /* A finished record opens read-only: nothing changes until Edit. */
 +  const [locked, setLocked] = createSignal(false);
 +  const [diagnoses, setDiagnoses] = createSignal<string[]>([]);
 +  const [cart, setCart] = createSignal<CartLine[]>([]);
++  /* Portrait: the black To dispense bar folds the list away and back.
++     Open by default, and it opens again whenever a medicine is added. */
++  const [cartOpen, setCartOpen] = createSignal(true);
++  let cartCount = 0;
++  createEffect(() => {
++    const n = cart().length;
++    if (n > cartCount) setCartOpen(true);
++    cartCount = n;
++  });
 +  const [addingTo, setAddingTo] = createSignal<DispenseRecord | null>(null);
 +  const [payError, setPayError] = createSignal(false);
 +  const [dxError, setDxError] = createSignal(false);
@@ -2172,6 +2284,7 @@ index 0000000..ac115ba
 +    setPatient(p);
 +    setPayment(null);
 +    setCare('outpatient');
++    setMarital(null);
 +    setDiagnoses([]);
 +    setCart([]);
 +    setAddingTo(null);
@@ -2210,6 +2323,7 @@ index 0000000..ac115ba
 +    startVisit(patientOf(own));
 +    setPayment(own.visit?.payment ?? null);
 +    setCare(own.visit?.care ?? 'outpatient');
++    setMarital(own.visit?.marital ?? null);
 +    setDiagnoses(diagnosesOf(own));
 +    setCart(
 +      own.lines.map(l => ({
@@ -2373,6 +2487,12 @@ index 0000000..ac115ba
 +          from: CARE_LABEL[oldCare],
 +          to: CARE_LABEL[care()],
 +        });
++      if ((old.visit?.marital ?? null) !== marital())
++        out.push({
++          label: 'Marital status',
++          from: old.visit?.marital ? MARITAL_LABEL[old.visit.marital] : undefined,
++          to: marital() ? MARITAL_LABEL[marital()!] : '—',
++        });
 +      if (old.visit?.payment !== payment())
 +        out.push({
 +          label: 'Paid by',
@@ -2407,6 +2527,7 @@ index 0000000..ac115ba
 +    };
 +    const visit = {
 +      care: care(),
++      marital: marital() ?? undefined,
 +      payment: payment()!,
 +      adminFee: feeFor(care()),
 +    };
@@ -2472,6 +2593,7 @@ index 0000000..ac115ba
 +      kind: added ? 'added' : edited ? 'edited' : 'new',
 +      record,
 +      care: care(),
++      marital: marital() ?? undefined,
 +      at: localisedDateTime(new Date()),
 +      who: p ? firstLast(p) : 'Unnamed patient',
 +      code: p?.code,
@@ -2970,6 +3092,9 @@ index 0000000..ac115ba
 +                      <LabelledValue label="Patient type" variant="field">
 +                        {CARE_LABEL[care()]}
 +                      </LabelledValue>
++                      <LabelledValue label="Marital status" variant="field">
++                        {marital() ? MARITAL_LABEL[marital()!] : '—'}
++                      </LabelledValue>
 +                      <LabelledValue label="Paid by" variant="field">
 +                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
 +                      </LabelledValue>
@@ -3008,6 +3133,33 @@ index 0000000..ac115ba
 +                              <CheckCircleIcon />
 +                            </Show>
 +                            {CARE_LABEL[c]}
++                          </button>
++                        )}
++                      </For>
++                    </div>
++                  </div>
++
++                  {/* Marital status, after Patient type */}
++                  <div class={styles.field}>
++                    <span class={styles.label}>Marital status</span>
++                    <div
++                      class={`${styles.seg} ${styles.segWrap}`}
++                      role="radiogroup"
++                      aria-label="Marital status"
++                    >
++                      <For each={MARITALS}>
++                        {(ms, i) => (
++                          <button
++                            role="radio"
++                            disabled={locked()}
++                            aria-checked={marital() === ms}
++                            onKeyDown={e => onPayKey(e, i())}
++                            onClick={() => setMarital(ms)}
++                          >
++                            <Show when={marital() === ms}>
++                              <CheckCircleIcon />
++                            </Show>
++                            {MARITAL_LABEL[ms]}
 +                          </button>
 +                        )}
 +                      </For>
@@ -3257,13 +3409,30 @@ index 0000000..ac115ba
 +            </div>
 +
 +            {/* Cart */}
-+            <aside class={styles.cart}>
-+              <div class={styles.cartTop}>
++            <aside
++              class={styles.cart}
++              data-folded={!cartOpen() || undefined}
++              data-searching={
++                !!(medText().trim() || dxText().trim()) || undefined
++              }
++            >
++              <button
++                type="button"
++                class={styles.cartTop}
++                aria-expanded={cartOpen()}
++                onClick={() => setCartOpen(!cartOpen())}
++              >
 +                <b>
 +                  <span>{locked() ? 'Dispensed' : 'To dispense'}</span>
 +                  {cart().length ? ` (${cart().length})` : ''}
 +                </b>
-+              </div>
++                <span
++                  class={styles.cartArrow}
++                  aria-label={cartOpen() ? 'Hide list' : 'Show list'}
++                >
++                  <ChevronDownIcon />
++                </span>
++              </button>
 +              <div class={styles.lines}>
 +                <Show
 +                  when={cart().length}
@@ -3412,6 +3581,12 @@ index 0000000..ac115ba
 +                  <dt>Patient type</dt>
 +                  <dd>{CARE_LABEL[r().care]}</dd>
 +                </div>
++                <Show when={r().marital}>
++                  <div>
++                    <dt>Marital status</dt>
++                    <dd>{MARITAL_LABEL[r().marital!]}</dd>
++                  </div>
++                </Show>
 +                <div>
 +                  <dt>Paid by</dt>
 +                  <dd>{PAYMENT_LABEL[r().payment]}</dd>
@@ -3664,10 +3839,10 @@ index 0000000..ac115ba
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..ce6a21c
+index 0000000..0555d70
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1447 @@
+@@ -0,0 +1,1493 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -4237,10 +4412,44 @@ index 0000000..ce6a21c
 +
 +.cartTop {
 +  display: flex;
-+  flex-direction: column;
++  align-items: center;
++  justify-content: space-between;
++  gap: var(--space-2);
++  inline-size: 100%;
 +  padding: var(--space-3) var(--space-4);
++  border: 0;
++  font: inherit;
++  text-align: start;
 +  background: var(--text-body);
 +  color: var(--bg-white);
++  cursor: default;
++}
++
++/* The fold arrow: only in portrait, where the bar folds the list. Down while
++   the list is open (tap to put it away), up while it is folded. */
++.cartArrow {
++  display: none;
++  align-items: center;
++  justify-content: center;
++  inline-size: 2rem;
++  block-size: 2rem;
++  border-radius: 50%;
++  background: rgb(255 255 255 / 0.15);
++}
++
++.cartArrow svg {
++  inline-size: 1.25rem;
++  block-size: 1.25rem;
++  transition: transform 0.15s;
++}
++
++.cart[data-folded] .cartArrow svg {
++  transform: rotate(180deg);
++}
++
++.cartTop:focus-visible {
++  outline: var(--focus-ring, 2px solid var(--secondary-main));
++  outline-offset: -2px;
 +}
 +
 +.cartTop small {
@@ -4689,8 +4898,20 @@ index 0000000..ce6a21c
 +/* Narrow (tablet portrait): while a box is being typed in, the cart folds
 +   down to its total so the list has the room. */
 +@media (width <= 60rem) {
-+  .visit:has(.visitCol input:focus) .lines {
++  /* The list stays open while typing; it steps aside only while a search
++     has letters in it (its results need the room), or when the black bar
++     has been tapped to fold it. */
++  .cart[data-searching] .lines,
++  .cart[data-folded] .lines {
 +    display: none;
++  }
++
++  .cartTop {
++    cursor: pointer;
++  }
++
++  .cartArrow {
++    display: inline-flex;
 +  }
 +
 +  /* Typing: the patient band keeps just the name, so the list has room. */
