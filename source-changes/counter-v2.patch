@@ -151,9 +151,18 @@ index 028eb09..3956f0e 100644
  export const DEMO_IDENTITY = {
    storeName: 'Kanyama Health Centre',
 diff --git a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
-index 1c29d59..1c232d9 100644
+index 1c29d59..b6ebd52 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
 +++ b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
+@@ -9,7 +9,7 @@ import {
+   type Component,
+ } from 'solid-js';
+ import { createStore } from 'solid-js/store';
+-import { t, localisedDate } from '../../intl';
++import { t, localisedDate, locale } from '../../intl';
+ import { Dialog } from '../../ui/elements/feedback/Dialog';
+ import { Alert } from '../../ui/elements/feedback/Alert';
+ import { Button } from '../../ui/elements/buttons/Button';
 @@ -32,6 +32,7 @@ import { Text } from '../../ui/elements/typography/Text';
  import { createFocusTarget } from '../../ui/utils/createFocusTarget';
  import {
@@ -162,7 +171,17 @@ index 1c29d59..1c232d9 100644
    PlusCircleIcon,
    ReloadIcon,
    SaveIcon,
-@@ -164,6 +165,12 @@ export interface CreatePatientDialogProps {
+@@ -57,6 +58,9 @@ import {
+   otherSiteDuplicates,
+   fold,
+   POPULATION,
++  MARITAL_LABEL,
++  MARITAL_STATUSES,
++  type MaritalStatus,
+   type DemoPatient,
+   type SearchCriteria,
+ } from './patients';
+@@ -164,6 +168,12 @@ export interface CreatePatientDialogProps {
     * used, and so where the caller lands the user.
     */
    onCreated: (patient: DemoPatient, startDispensing: boolean) => void;
@@ -175,7 +194,17 @@ index 1c29d59..1c232d9 100644
  }
  
  /*
-@@ -254,7 +261,15 @@ export const CreatePatientDialog: Component<
+@@ -241,6 +251,9 @@ export const CreatePatientDialog: Component<
+   CreatePatientDialogProps
+ > = props => {
+   const [draft, setDraft] = createStore<PatientDraft>(emptyDraft());
++  /* louisatest: marital status sits beside the real draft (which has no
++     such field), saved onto the patient with the rest. */
++  const [marital, setMarital] = createSignal<MaritalStatus | null>(null);
+   const [saving, setSaving] = createSignal(false);
+   const [otherSites, setOtherSites] = createSignal<OtherSites>({
+     status: 'idle',
+@@ -254,7 +267,15 @@ export const CreatePatientDialog: Component<
     * the prototype's open questions).
     */
    const validation = createFormValidation(() =>
@@ -192,7 +221,7 @@ index 1c29d59..1c232d9 100644
    );
  
    /*
-@@ -265,6 +280,28 @@ export const CreatePatientDialog: Component<
+@@ -265,6 +286,30 @@ export const CreatePatientDialog: Component<
     */
    createEffect(() => {
      if (!props.open) return;
@@ -210,6 +239,7 @@ index 1c29d59..1c232d9 100644
 +        phone: editing.phone ?? '',
 +        isDeceased: editing.isDeceased,
 +      });
++      setMarital(editing.maritalStatus ?? null);
 +      validation.reset();
 +      untrack(() => {
 +        resetOtherSites();
@@ -218,10 +248,11 @@ index 1c29d59..1c232d9 100644
 +      });
 +      return;
 +    }
++    setMarital(null);
      setDraft({
        ...emptyDraft(),
        // Filled in on open, still editable: no Generate press needed, and a
-@@ -320,6 +357,7 @@ export const CreatePatientDialog: Component<
+@@ -320,6 +365,7 @@ export const CreatePatientDialog: Component<
    const [duplicates, setDuplicates] = createSignal<DemoPatient[]>();
    const [otherYear, setOtherYear] = createSignal<DemoPatient[]>([]);
    const checkDuplicates = () => {
@@ -229,7 +260,7 @@ index 1c29d59..1c232d9 100644
      const names = {
        firstName: draft.firstName,
        lastName: draft.lastName,
-@@ -394,7 +432,7 @@ export const CreatePatientDialog: Component<
+@@ -394,23 +440,35 @@ export const CreatePatientDialog: Component<
      setSaving(false);
      props.onCreated(
        {
@@ -238,7 +269,11 @@ index 1c29d59..1c232d9 100644
          code: draft.code,
          code2: draft.code2.trim() || null,
          name: `${draft.lastName}, ${draft.firstName}`,
-@@ -405,7 +443,7 @@ export const CreatePatientDialog: Component<
+         firstName: draft.firstName,
+         lastName: draft.lastName,
+         gender: draft.gender,
++        maritalStatus: marital(),
+         dateOfBirth: draft.dateOfBirth,
          isDeceased: draft.isDeceased,
          address1: draft.address1,
          phone: draft.phone,
@@ -247,7 +282,23 @@ index 1c29d59..1c232d9 100644
        },
        startDispensing
      );
-@@ -418,8 +456,8 @@ export const CreatePatientDialog: Component<
+   };
+ 
++  /* "< 5" has no letters for the Lao screen translator, so it is switched
++     here; the other statuses go through the Lao dictionary. */
++  const maritalOptions = () =>
++    MARITAL_STATUSES.map(value => ({
++      value,
++      label:
++        value === 'under5' && locale() === 'lo'
++          ? '< 5 ປີ'
++          : MARITAL_LABEL[value],
++    }));
++
+   const genderOptions = () =>
+     DEMO_GENDERS.map((value: Gender) => ({ value, label: genderLabel(value) }));
+ 
+@@ -418,8 +476,8 @@ export const CreatePatientDialog: Component<
      <Dialog
        open={props.open}
        onClose={props.onClose}
@@ -258,7 +309,7 @@ index 1c29d59..1c232d9 100644
        testId="create-patient-dialog"
        {...(props.matchPicker
          ? { size: 'large' as const, widthRem: 78 }
-@@ -455,7 +493,7 @@ export const CreatePatientDialog: Component<
+@@ -455,7 +513,7 @@ export const CreatePatientDialog: Component<
            {/* A deceased patient is saved, never dispensed to — so from
                dispensing, ticking Deceased turns the confirm into Save. */}
            <Show
@@ -267,6 +318,23 @@ index 1c29d59..1c232d9 100644
              fallback={
                <Button
                  icon={<SaveIcon />}
+@@ -619,6 +677,16 @@ export const CreatePatientDialog: Component<
+                   onClear={() => setField('gender', null)}
+                   onValueChange={value => setField('gender', value as Gender)}
+                 />
++                <Select
++                  label="Marital status"
++                  options={maritalOptions()}
++                  value={marital() ?? undefined}
++                  clearable
++                  disabled={saving()}
++                  testId="input-marital-status"
++                  onClear={() => setMarital(null)}
++                  onValueChange={value => setMarital(value as MaritalStatus)}
++                />
+               </FormSection>
+             </InsetPanel>
+           </FormColumn>
 diff --git a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
 index 5d3364a..adef5b9 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
@@ -377,6 +445,34 @@ index 9dace6e..1b0bcb7 100644
      },
      ...all,
    ]);
+diff --git a/frontend/src/prototypes/dispensary-patient-search/patients.ts b/frontend/src/prototypes/dispensary-patient-search/patients.ts
+index 901795f..bc350b9 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/patients.ts
++++ b/frontend/src/prototypes/dispensary-patient-search/patients.ts
+@@ -30,7 +30,23 @@ import {
+  * three is in the list query's selection set today (`patients.graphql`), so
+  * adopting the proposal widens that query.
+  */
++/** louisatest: marital status, kept on the patient (Laos reporting). */
++export type MaritalStatus = 'under5' | 'single' | 'widowed' | 'married';
++export const MARITAL_STATUSES: MaritalStatus[] = [
++  'under5',
++  'single',
++  'widowed',
++  'married',
++];
++export const MARITAL_LABEL: Record<MaritalStatus, string> = {
++  under5: '< 5',
++  single: 'Single',
++  widowed: 'Widowed',
++  married: 'Married',
++};
++
+ export type DemoPatient = PatientOption & {
++  maritalStatus?: MaritalStatus | null;
+   address1: string;
+   phone: string;
+   /** ISO date of this patient's most recent dispensing record, or null. */
 diff --git a/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx b/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx
 index 2688fda..4263d2e 100644
 --- a/frontend/src/prototypes/hc-dispensing/DispensedDialog.tsx
@@ -461,7 +557,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..dee5cef 100644
+index 6f0efc9..63cf957 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,11 @@ export interface Pack {
@@ -1253,26 +1349,7 @@ index 6f0efc9..dee5cef 100644
  /*
   * PROTOTYPE PREFERENCES — money (Prototype settings).
   *
-@@ -753,8 +891,18 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
-  * charged AT THE TIME — copied onto the record, so changing the store's fee
-  * later does not rewrite the morning's takings.
-  */
-+export type MaritalStatus = 'under5' | 'single' | 'widowed' | 'married';
-+export const MARITAL_LABEL: Record<MaritalStatus, string> = {
-+  under5: '< 5',
-+  single: 'Single',
-+  widowed: 'Widowed',
-+  married: 'Married',
-+};
-+
- export interface Visit {
-   care: CareType;
-+  /** Asked after Patient type; optional. */
-+  marital?: MaritalStatus;
-   payment: PaymentType;
-   adminFee: number;
- }
-@@ -1120,7 +1268,13 @@ export const dayByPayment = (
+@@ -1120,7 +1258,13 @@ export const dayByPayment = (
                totals[record.visit.payment] + recordTotal(record),
            }
          : totals,
@@ -1287,7 +1364,7 @@ index 6f0efc9..dee5cef 100644
    );
  
  /**
-@@ -1139,7 +1293,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1139,7 +1283,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1296,7 +1373,7 @@ index 6f0efc9..dee5cef 100644
        ],
      },
      {
-@@ -1198,7 +1352,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1198,7 +1342,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'private-insurance',
          adminFee: 10000,
        },
@@ -1305,7 +1382,7 @@ index 6f0efc9..dee5cef 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1384,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1374,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1314,7 +1391,7 @@ index 6f0efc9..dee5cef 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1396,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1386,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1323,7 +1400,7 @@ index 6f0efc9..dee5cef 100644
      })),
    ];
  };
-@@ -1294,11 +1448,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1438,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1890,10 +1967,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..d2eaff1
+index 0000000..770602a
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,1961 @@
+@@ -0,0 +1,1905 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -1959,8 +2036,6 @@ index 0000000..d2eaff1
 +  MEDICINES,
 +  PAYMENT_LABEL,
 +  type CareType,
-+  MARITAL_LABEL,
-+  type MaritalStatus,
 +  units,
 +  createClinicClock,
 +  displayCurrency,
@@ -2003,7 +2078,6 @@ index 0000000..d2eaff1
 +  kind: 'new' | 'added' | 'edited';
 +  record: DispenseRecord;
 +  care: CareType;
-+  marital?: MaritalStatus;
 +  at: string;
 +  who: string;
 +  code?: string;
@@ -2029,18 +2103,12 @@ index 0000000..d2eaff1
 +   set per store). */
 +const feeFor = (care: CareType) => DEFAULT_ADMIN_FEES[care];
 +const CARES: CareType[] = ['outpatient', 'inpatient'];
-+/* Marital status, asked after Patient type (Laos reporting). Under 5s are
-+   their own answer rather than "Single". */
-+const MARITALS: MaritalStatus[] = ['under5', 'single', 'widowed', 'married'];
++
 +const PAYMENTS = Object.keys(PAYMENT_LABEL) as PaymentType[];
 +
 +/* A–Z in the page language's own alphabet: with <html lang="lo"> Lao names
 +   sort in Lao order (by consonant, past a leading vowel sign). */
 +const isLao = () => locale() === 'lo';
-+/* "< 5" has no letters for the Lao screen translator to catch, so it is
-+   switched here; the other marital statuses go through the dictionary. */
-+const maritalLabel = (m: MaritalStatus) =>
-+  m === 'under5' && isLao() ? '< 5 ປີ' : MARITAL_LABEL[m];
 +/** A whole count, in the app's own number style. */
 +const count = (n: number) => displayNumber(n, 0).text;
 +const collator = () =>
@@ -2271,7 +2339,6 @@ index 0000000..d2eaff1
 +  const [patient, setPatient] = createSignal<CounterPatient | null>(null);
 +  const [payment, setPayment] = createSignal<PaymentType | null>(null);
 +  const [care, setCare] = createSignal<CareType>('outpatient');
-+  const [marital, setMarital] = createSignal<MaritalStatus | null>(null);
 +  /** A finished record opened again: Dispense saves over it. */
 +  const [editing, setEditing] = createSignal<DispenseRecord | null>(null);
 +  /* A finished record opens read-only: nothing changes until Edit. */
@@ -2302,7 +2369,6 @@ index 0000000..d2eaff1
 +    setPatient(p);
 +    setPayment(null);
 +    setCare('outpatient');
-+    setMarital(null);
 +    setDiagnoses([]);
 +    setCart([]);
 +    setAddingTo(null);
@@ -2341,7 +2407,6 @@ index 0000000..d2eaff1
 +    startVisit(patientOf(own));
 +    setPayment(own.visit?.payment ?? null);
 +    setCare(own.visit?.care ?? 'outpatient');
-+    setMarital(own.visit?.marital ?? null);
 +    setDiagnoses(diagnosesOf(own));
 +    setCart(
 +      own.lines.map(l => ({
@@ -2505,12 +2570,6 @@ index 0000000..d2eaff1
 +          from: CARE_LABEL[oldCare],
 +          to: CARE_LABEL[care()],
 +        });
-+      if ((old.visit?.marital ?? null) !== marital())
-+        out.push({
-+          label: 'Marital status',
-+          from: old.visit?.marital ? maritalLabel(old.visit.marital) : undefined,
-+          to: marital() ? maritalLabel(marital()!) : '—',
-+        });
 +      if (old.visit?.payment !== payment())
 +        out.push({
 +          label: 'Paid by',
@@ -2545,7 +2604,6 @@ index 0000000..d2eaff1
 +    };
 +    const visit = {
 +      care: care(),
-+      marital: marital() ?? undefined,
 +      payment: payment()!,
 +      adminFee: feeFor(care()),
 +    };
@@ -2611,7 +2669,6 @@ index 0000000..d2eaff1
 +      kind: added ? 'added' : edited ? 'edited' : 'new',
 +      record,
 +      care: care(),
-+      marital: marital() ?? undefined,
 +      at: localisedDateTime(new Date()),
 +      who: p ? firstLast(p) : 'Unnamed patient',
 +      code: p?.code,
@@ -3110,9 +3167,6 @@ index 0000000..d2eaff1
 +                      <LabelledValue label="Patient type" variant="field">
 +                        {CARE_LABEL[care()]}
 +                      </LabelledValue>
-+                      <LabelledValue label="Marital status" variant="field">
-+                        {marital() ? maritalLabel(marital()!) : '—'}
-+                      </LabelledValue>
 +                      <LabelledValue label="Paid by" variant="field">
 +                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
 +                      </LabelledValue>
@@ -3151,33 +3205,6 @@ index 0000000..d2eaff1
 +                              <CheckCircleIcon />
 +                            </Show>
 +                            {CARE_LABEL[c]}
-+                          </button>
-+                        )}
-+                      </For>
-+                    </div>
-+                  </div>
-+
-+                  {/* Marital status, after Patient type */}
-+                  <div class={styles.field}>
-+                    <span class={styles.label}>Marital status</span>
-+                    <div
-+                      class={`${styles.seg} ${styles.segWrap}`}
-+                      role="radiogroup"
-+                      aria-label="Marital status"
-+                    >
-+                      <For each={MARITALS}>
-+                        {(ms, i) => (
-+                          <button
-+                            role="radio"
-+                            disabled={locked()}
-+                            aria-checked={marital() === ms}
-+                            onKeyDown={e => onPayKey(e, i())}
-+                            onClick={() => setMarital(ms)}
-+                          >
-+                            <Show when={marital() === ms}>
-+                              <CheckCircleIcon />
-+                            </Show>
-+                            {maritalLabel(ms)}
 +                          </button>
 +                        )}
 +                      </For>
@@ -3599,12 +3626,6 @@ index 0000000..d2eaff1
 +                  <dt>Patient type</dt>
 +                  <dd>{CARE_LABEL[r().care]}</dd>
 +                </div>
-+                <Show when={r().marital}>
-+                  <div>
-+                    <dt>Marital status</dt>
-+                    <dd>{maritalLabel(r().marital!)}</dd>
-+                  </div>
-+                </Show>
 +                <div>
 +                  <dt>Paid by</dt>
 +                  <dd>{PAYMENT_LABEL[r().payment]}</dd>
