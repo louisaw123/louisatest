@@ -1407,7 +1407,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..5ec2878 100644
+index 06cb8b8..d80b544 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1444,7 +1444,21 @@ index 06cb8b8..5ec2878 100644
    "You don't have permission to edit patients": 'ທ່ານບໍ່ມີສິດແກ້ໄຂຄົນເຈັບ',
    'Search other diagnoses': 'ຄົ້ນຫາການວິນິດໄສອື່ນ',
  
-@@ -275,6 +271,7 @@ export const EXACT: Record<string, string> = {
+@@ -256,6 +252,13 @@ export const EXACT: Record<string, string> = {
+   Price: 'ລາຄາ',
+   Directions: 'ວິທີໃຊ້',
+   'Patient type': 'ປະເພດຄົນເຈັບ',
++  // Marital status, after Patient type
++  'Marital status': 'ສະຖານະພາບການແຕ່ງງານ',
++  Single: 'ໂສດ',
++  Widowed: 'ໝ້າຍ',
++  Married: 'ແຕ່ງງານແລ້ວ',
++  'Hide list': 'ເຊື່ອງລາຍການ',
++  'Show list': 'ສະແດງລາຍການ',
+   'Paid by': 'ຈ່າຍໂດຍ',
+   'The system shows': 'ລະບົບສະແດງ',
+   Dispensed: 'ຈ່າຍຢາແລ້ວ',
+@@ -275,6 +278,7 @@ export const EXACT: Record<string, string> = {
    'Dispensing record': 'ບັນທຶກການຈ່າຍຢາ',
    Total: 'ຍອດລວມ',
    'Dispensed by': 'ຈ່າຍຢາໂດຍ',
@@ -1452,7 +1466,7 @@ index 06cb8b8..5ec2878 100644
    'You do not have permission to cancel a finished dispense.':
      'ທ່ານບໍ່ມີສິດຍົກເລີກການຈ່າຍຢາທີ່ສຳເລັດແລ້ວ.',
    'Not chosen': 'ຍັງບໍ່ໄດ້ເລືອກ',
-@@ -432,7 +429,7 @@ export const EXACT: Record<string, string> = {
+@@ -432,7 +436,7 @@ export const EXACT: Record<string, string> = {
    'Choose…': 'ເລືອກ…',
    Yesterday: 'ມື້ວານ',
    'Recent patients': 'ຄົນເຈັບຫຼ້າສຸດ',
@@ -1461,7 +1475,7 @@ index 06cb8b8..5ec2878 100644
      'ບໍ່ພົບຢູ່ນີ້. ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້.',
    'No matches here · at another health facility:':
      'ບໍ່ພົບຢູ່ນີ້ · ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
-@@ -557,7 +554,8 @@ export const EXACT: Record<string, string> = {
+@@ -557,7 +561,8 @@ export const EXACT: Record<string, string> = {
    'Still to count': 'ຍັງຕ້ອງນັບ',
    'Count what is still in the bag and type it in. Anything left goes back on the clinic shelf — you do not need to do the sums.':
      'ນັບສິ່ງທີ່ຍັງຢູ່ໃນກະເປົ໋າ ແລ້ວພິມໃສ່. ສິ່ງທີ່ເຫຼືອຈະກັບຄືນໄປຊັ້ນຂອງສຸກສາລາ — ທ່ານບໍ່ຈຳເປັນຕ້ອງຄິດໄລ່.',
@@ -1471,7 +1485,7 @@ index 06cb8b8..5ec2878 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -668,10 +666,10 @@ export const EXACT: Record<string, string> = {
+@@ -668,10 +673,10 @@ export const EXACT: Record<string, string> = {
  
    // ─── Payment ──────────────────────────────────────────────────────────
    Cash: 'ເງິນສົດ',
@@ -1486,7 +1500,7 @@ index 06cb8b8..5ec2878 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +681,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +688,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -1496,7 +1510,7 @@ index 06cb8b8..5ec2878 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +708,85 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +715,85 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -1583,7 +1597,7 @@ index 06cb8b8..5ec2878 100644
  };
  
  /**
-@@ -719,6 +794,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +801,14 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -1598,7 +1612,7 @@ index 06cb8b8..5ec2878 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +809,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +816,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -1610,7 +1624,7 @@ index 06cb8b8..5ec2878 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +846,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +853,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -1637,7 +1651,7 @@ index 06cb8b8..5ec2878 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +886,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +893,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -1697,7 +1711,7 @@ index 06cb8b8..5ec2878 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +968,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +975,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -1726,7 +1740,7 @@ index 06cb8b8..5ec2878 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +996,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1003,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -1789,7 +1803,7 @@ index 06cb8b8..5ec2878 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1071,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1078,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -1876,10 +1890,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..4daa8fe
+index 0000000..d2eaff1
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,1957 @@
+@@ -0,0 +1,1961 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2023,6 +2037,10 @@ index 0000000..4daa8fe
 +/* A–Z in the page language's own alphabet: with <html lang="lo"> Lao names
 +   sort in Lao order (by consonant, past a leading vowel sign). */
 +const isLao = () => locale() === 'lo';
++/* "< 5" has no letters for the Lao screen translator to catch, so it is
++   switched here; the other marital statuses go through the dictionary. */
++const maritalLabel = (m: MaritalStatus) =>
++  m === 'under5' && isLao() ? '< 5 ປີ' : MARITAL_LABEL[m];
 +/** A whole count, in the app's own number style. */
 +const count = (n: number) => displayNumber(n, 0).text;
 +const collator = () =>
@@ -2490,8 +2508,8 @@ index 0000000..4daa8fe
 +      if ((old.visit?.marital ?? null) !== marital())
 +        out.push({
 +          label: 'Marital status',
-+          from: old.visit?.marital ? MARITAL_LABEL[old.visit.marital] : undefined,
-+          to: marital() ? MARITAL_LABEL[marital()!] : '—',
++          from: old.visit?.marital ? maritalLabel(old.visit.marital) : undefined,
++          to: marital() ? maritalLabel(marital()!) : '—',
 +        });
 +      if (old.visit?.payment !== payment())
 +        out.push({
@@ -3093,7 +3111,7 @@ index 0000000..4daa8fe
 +                        {CARE_LABEL[care()]}
 +                      </LabelledValue>
 +                      <LabelledValue label="Marital status" variant="field">
-+                        {marital() ? MARITAL_LABEL[marital()!] : '—'}
++                        {marital() ? maritalLabel(marital()!) : '—'}
 +                      </LabelledValue>
 +                      <LabelledValue label="Paid by" variant="field">
 +                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
@@ -3159,7 +3177,7 @@ index 0000000..4daa8fe
 +                            <Show when={marital() === ms}>
 +                              <CheckCircleIcon />
 +                            </Show>
-+                            {MARITAL_LABEL[ms]}
++                            {maritalLabel(ms)}
 +                          </button>
 +                        )}
 +                      </For>
@@ -3584,7 +3602,7 @@ index 0000000..4daa8fe
 +                <Show when={r().marital}>
 +                  <div>
 +                    <dt>Marital status</dt>
-+                    <dd>{MARITAL_LABEL[r().marital!]}</dd>
++                    <dd>{maritalLabel(r().marital!)}</dd>
 +                  </div>
 +                </Show>
 +                <div>

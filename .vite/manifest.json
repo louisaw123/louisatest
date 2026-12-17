@@ -122,115 +122,119 @@
     "file": "assets/Button-CnB5bpgX.css",
     "src": "_Button-CnB5bpgX.css"
   },
-  "_Button-DDfj_Or2.js": {
-    "file": "assets/Button-DDfj_Or2.js",
+  "_Button-DomY_lri.js": {
+    "file": "assets/Button-DomY_lri.js",
     "name": "Button",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
-      "_dialogConfirm-DmPLAyIq.js"
+      "_dialogConfirm-DzbQ7Yjt.js"
     ],
     "css": [
       "assets/Button-CnB5bpgX.css"
     ]
   },
-  "_ConfirmDialog-CL-fOkw7.js": {
-    "file": "assets/ConfirmDialog-CL-fOkw7.js",
+  "_ConfirmDialog-UM-gM0Fu.js": {
+    "file": "assets/ConfirmDialog-UM-gM0Fu.js",
     "name": "ConfirmDialog",
     "imports": [
       "_uuid-CBgdkQGR.js",
       "_solid-BHkv_d1K.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
-      "_Dialog-BMLCupoh.js",
-      "_Button-DDfj_Or2.js",
-      "_StandardButtons-D2_2Y6L5.js"
-    ]
-  },
-  "_DataTable-BzbJZIpw.js": {
-    "file": "assets/DataTable-BzbJZIpw.js",
-    "name": "DataTable",
-    "imports": [
-      "_uuid-CBgdkQGR.js",
-      "_solid-BHkv_d1K.js",
-      "_web-BjTeafRi.js",
-      "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
-      "_surfaceActive-E3CkexhW.js",
-      "_Popover-BGe-3YYN.js",
-      "_Button-DDfj_Or2.js",
-      "_tableConfig-DuICqu2-.js",
-      "_storeRelativePath-CINxl3K5.js",
-      "_inTableCell-Dsd9wqjq.js",
-      "_store-ChlGIn2I.js",
-      "_Spinner-PKZgd0za.js"
-    ],
-    "css": [
-      "assets/DataTable-Qi78ib1T.css"
+      "_intl-D_nLXUZJ.js",
+      "_Dialog-a7oJlKxc.js",
+      "_Button-DomY_lri.js",
+      "_StandardButtons-J1DVDMXX.js"
     ]
   },
   "_DataTable-Qi78ib1T.css": {
     "file": "assets/DataTable-Qi78ib1T.css",
     "src": "_DataTable-Qi78ib1T.css"
   },
-  "_DateRangeField-CPEPDEKL.js": {
-    "file": "assets/DateRangeField-CPEPDEKL.js",
+  "_DataTable-TGbLygqS.js": {
+    "file": "assets/DataTable-TGbLygqS.js",
+    "name": "DataTable",
+    "imports": [
+      "_uuid-CBgdkQGR.js",
+      "_solid-BHkv_d1K.js",
+      "_web-BjTeafRi.js",
+      "_icons-MT4tz23V.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
+      "_surfaceActive-E3CkexhW.js",
+      "_Popover-BGe-3YYN.js",
+      "_Button-DomY_lri.js",
+      "_tableConfig-B8FEYuoi.js",
+      "_storeRelativePath-CINxl3K5.js",
+      "_inTableCell-Dsd9wqjq.js",
+      "_store-ChlGIn2I.js",
+      "_Spinner-DeuuP0eV.js"
+    ],
+    "css": [
+      "assets/DataTable-Qi78ib1T.css"
+    ]
+  },
+  "_DateRangeField-CBEseil-.js": {
+    "file": "assets/DateRangeField-CBEseil-.js",
     "name": "DateRangeField",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
+      "_intl-D_nLXUZJ.js",
       "_Popover-BGe-3YYN.js",
-      "_NumberField-0sNx8z2d.js"
+      "_NumberField-D9GUq-Fn.js"
     ]
   },
-  "_DateTimeField-CVS61mXo.js": {
-    "file": "assets/DateTimeField-CVS61mXo.js",
+  "_DateTimeField-BxJ-JsEb.js": {
+    "file": "assets/DateTimeField-BxJ-JsEb.js",
     "name": "DateTimeField",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
+      "_intl-D_nLXUZJ.js",
       "_Popover-BGe-3YYN.js",
-      "_NumberField-0sNx8z2d.js"
-    ]
-  },
-  "_DetailCard-401aqclB.js": {
-    "file": "assets/DetailCard-401aqclB.js",
-    "name": "DetailCard",
-    "imports": [
-      "_solid-BHkv_d1K.js",
-      "_web-BjTeafRi.js",
-      "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
-      "_Popover-BGe-3YYN.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
-      "_MultiSelect-BU9HjM3u.js",
-      "_tableConfig-DuICqu2-.js"
-    ],
-    "css": [
-      "assets/DetailCard-C77vP28R.css"
+      "_NumberField-D9GUq-Fn.js"
     ]
   },
   "_DetailCard-C77vP28R.css": {
     "file": "assets/DetailCard-C77vP28R.css",
     "src": "_DetailCard-C77vP28R.css"
   },
-  "_Dialog-BMLCupoh.js": {
-    "file": "assets/Dialog-BMLCupoh.js",
+  "_DetailCard-L_juFRG1.js": {
+    "file": "assets/DetailCard-L_juFRG1.js",
+    "name": "DetailCard",
+    "imports": [
+      "_solid-BHkv_d1K.js",
+      "_web-BjTeafRi.js",
+      "_icons-MT4tz23V.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
+      "_Popover-BGe-3YYN.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
+      "_MultiSelect-CSdDfHHR.js",
+      "_tableConfig-B8FEYuoi.js"
+    ],
+    "css": [
+      "assets/DetailCard-C77vP28R.css"
+    ]
+  },
+  "_Dialog-DUroitpk.css": {
+    "file": "assets/Dialog-DUroitpk.css",
+    "src": "_Dialog-DUroitpk.css"
+  },
+  "_Dialog-a7oJlKxc.js": {
+    "file": "assets/Dialog-a7oJlKxc.js",
     "name": "Dialog",
     "imports": [
       "_uuid-CBgdkQGR.js",
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
       "_surfaceActive-E3CkexhW.js",
       "_inTableCell-Dsd9wqjq.js"
     ],
@@ -238,75 +242,71 @@
       "assets/Dialog-DUroitpk.css"
     ]
   },
-  "_Dialog-DUroitpk.css": {
-    "file": "assets/Dialog-DUroitpk.css",
-    "src": "_Dialog-DUroitpk.css"
-  },
   "_FieldAction-BJMFsoGs.css": {
     "file": "assets/FieldAction-BJMFsoGs.css",
     "src": "_FieldAction-BJMFsoGs.css"
   },
-  "_FieldAction.module-DAt-Bdc_.js": {
-    "file": "assets/FieldAction.module-DAt-Bdc_.js",
+  "_FieldAction.module-DLqqFpSK.js": {
+    "file": "assets/FieldAction.module-DLqqFpSK.js",
     "name": "FieldAction.module",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
-      "_Dialog-BMLCupoh.js",
-      "_DataTable-BzbJZIpw.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
-      "_MultiSelect-BU9HjM3u.js",
-      "_tableConfig-DuICqu2-.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
+      "_Dialog-a7oJlKxc.js",
+      "_DataTable-TGbLygqS.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
+      "_MultiSelect-CSdDfHHR.js",
+      "_tableConfig-B8FEYuoi.js",
       "_store-ChlGIn2I.js",
-      "_Spinner-PKZgd0za.js",
-      "_graphql-CL23gbla.js",
-      "_StandardButtons-D2_2Y6L5.js"
+      "_Spinner-DeuuP0eV.js",
+      "_graphql-CggYtqCG.js",
+      "_StandardButtons-J1DVDMXX.js"
     ],
     "css": [
       "assets/FieldAction-BJMFsoGs.css"
-    ]
-  },
-  "_FilterBar-BY8MiKSv.js": {
-    "file": "assets/FilterBar-BY8MiKSv.js",
-    "name": "FilterBar",
-    "imports": [
-      "_uuid-CBgdkQGR.js",
-      "_solid-BHkv_d1K.js",
-      "_web-BjTeafRi.js",
-      "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
-      "_Popover-BGe-3YYN.js",
-      "_DateTimeField-CVS61mXo.js",
-      "_NumberField-0sNx8z2d.js",
-      "_inTableCell-Dsd9wqjq.js",
-      "_DateRangeField-CPEPDEKL.js"
-    ],
-    "css": [
-      "assets/FilterBar-C7F6Otjf.css"
     ]
   },
   "_FilterBar-C7F6Otjf.css": {
     "file": "assets/FilterBar-C7F6Otjf.css",
     "src": "_FilterBar-C7F6Otjf.css"
   },
-  "_MultiSelect-BU9HjM3u.js": {
-    "file": "assets/MultiSelect-BU9HjM3u.js",
+  "_FilterBar-DzLbeuci.js": {
+    "file": "assets/FilterBar-DzLbeuci.js",
+    "name": "FilterBar",
+    "imports": [
+      "_uuid-CBgdkQGR.js",
+      "_solid-BHkv_d1K.js",
+      "_web-BjTeafRi.js",
+      "_icons-MT4tz23V.js",
+      "_intl-D_nLXUZJ.js",
+      "_Popover-BGe-3YYN.js",
+      "_DateTimeField-BxJ-JsEb.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_inTableCell-Dsd9wqjq.js",
+      "_DateRangeField-CBEseil-.js"
+    ],
+    "css": [
+      "assets/FilterBar-C7F6Otjf.css"
+    ]
+  },
+  "_MultiSelect-CSdDfHHR.js": {
+    "file": "assets/MultiSelect-CSdDfHHR.js",
     "name": "MultiSelect",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
       "_Popover-BGe-3YYN.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
       "_inTableCell-Dsd9wqjq.js",
-      "_graphql-CL23gbla.js"
+      "_graphql-CggYtqCG.js"
     ],
     "css": [
       "assets/MultiSelect-DHC23JKY.css"
@@ -316,24 +316,24 @@
     "file": "assets/MultiSelect-DHC23JKY.css",
     "src": "_MultiSelect-DHC23JKY.css"
   },
-  "_NumberField-0sNx8z2d.js": {
-    "file": "assets/NumberField-0sNx8z2d.js",
+  "_NumberField-BKjxgldy.css": {
+    "file": "assets/NumberField-BKjxgldy.css",
+    "src": "_NumberField-BKjxgldy.css"
+  },
+  "_NumberField-D9GUq-Fn.js": {
+    "file": "assets/NumberField-D9GUq-Fn.js",
     "name": "NumberField",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
+      "_intl-D_nLXUZJ.js",
       "_Popover-BGe-3YYN.js",
       "_inTableCell-Dsd9wqjq.js"
     ],
     "css": [
       "assets/NumberField-BKjxgldy.css"
     ]
-  },
-  "_NumberField-BKjxgldy.css": {
-    "file": "assets/NumberField-BKjxgldy.css",
-    "src": "_NumberField-BKjxgldy.css"
   },
   "_Popover-BGe-3YYN.js": {
     "file": "assets/Popover-BGe-3YYN.js",
@@ -351,31 +351,31 @@
     "file": "assets/Popover-BoBqNRwW.css",
     "src": "_Popover-BoBqNRwW.css"
   },
-  "_Spinner-Dn3vpHNx.css": {
-    "file": "assets/Spinner-Dn3vpHNx.css",
-    "src": "_Spinner-Dn3vpHNx.css"
-  },
-  "_Spinner-PKZgd0za.js": {
-    "file": "assets/Spinner-PKZgd0za.js",
+  "_Spinner-DeuuP0eV.js": {
+    "file": "assets/Spinner-DeuuP0eV.js",
     "name": "Spinner",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
-      "_intl-BhQGAUZH.js"
+      "_intl-D_nLXUZJ.js"
     ],
     "css": [
       "assets/Spinner-Dn3vpHNx.css"
     ]
   },
-  "_StandardButtons-D2_2Y6L5.js": {
-    "file": "assets/StandardButtons-D2_2Y6L5.js",
+  "_Spinner-Dn3vpHNx.css": {
+    "file": "assets/Spinner-Dn3vpHNx.css",
+    "src": "_Spinner-Dn3vpHNx.css"
+  },
+  "_StandardButtons-J1DVDMXX.js": {
+    "file": "assets/StandardButtons-J1DVDMXX.js",
     "name": "StandardButtons",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
-      "_Button-DDfj_Or2.js"
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
+      "_Button-DomY_lri.js"
     ]
   },
   "_buildMatchPatternFn-Dp77wcrT.js": {
@@ -386,20 +386,20 @@
     "file": "assets/definitions-DlpntO5o.js",
     "name": "definitions"
   },
-  "_dialogConfirm-DmPLAyIq.js": {
-    "file": "assets/dialogConfirm-DmPLAyIq.js",
+  "_dialogConfirm-DzbQ7Yjt.js": {
+    "file": "assets/dialogConfirm-DzbQ7Yjt.js",
     "name": "dialogConfirm",
     "imports": [
       "_solid-BHkv_d1K.js",
-      "_intl-BhQGAUZH.js"
+      "_intl-D_nLXUZJ.js"
     ]
   },
-  "_graphql-CL23gbla.js": {
-    "file": "assets/graphql-CL23gbla.js",
+  "_graphql-CggYtqCG.js": {
+    "file": "assets/graphql-CggYtqCG.js",
     "name": "graphql",
     "imports": [
       "_solid-BHkv_d1K.js",
-      "_intl-BhQGAUZH.js"
+      "_intl-D_nLXUZJ.js"
     ]
   },
   "_icons-MT4tz23V.js": {
@@ -417,8 +417,8 @@
       "_solid-BHkv_d1K.js"
     ]
   },
-  "_intl-BhQGAUZH.js": {
-    "file": "assets/intl-BhQGAUZH.js",
+  "_intl-D_nLXUZJ.js": {
+    "file": "assets/intl-D_nLXUZJ.js",
     "name": "intl",
     "imports": [
       "_solid-BHkv_d1K.js",
@@ -450,12 +450,12 @@
     "file": "assets/normalizeDates-c2kL6FeE.js",
     "name": "normalizeDates"
   },
-  "_openDocument-BFBRfn5a.js": {
-    "file": "assets/openDocument-BFBRfn5a.js",
+  "_openDocument-B4Q-7-hd.js": {
+    "file": "assets/openDocument-B4Q-7-hd.js",
     "name": "openDocument",
     "imports": [
       "_uuid-CBgdkQGR.js",
-      "_intl-BhQGAUZH.js",
+      "_intl-D_nLXUZJ.js",
       "_preload-helper-DYl5dUZ5.js"
     ],
     "dynamicImports": [
@@ -472,30 +472,30 @@
     "file": "assets/prescriptions-BgdLBal1.css",
     "src": "_prescriptions-BgdLBal1.css"
   },
-  "_prescriptions-dXnR4PlP.js": {
-    "file": "assets/prescriptions-dXnR4PlP.js",
+  "_prescriptions-DWZlHV7L.js": {
+    "file": "assets/prescriptions-DWZlHV7L.js",
     "name": "prescriptions",
     "imports": [
       "_uuid-CBgdkQGR.js",
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
-      "_intl-BhQGAUZH.js",
-      "_NumberField-0sNx8z2d.js",
-      "_graphql-CL23gbla.js"
+      "_intl-D_nLXUZJ.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_graphql-CggYtqCG.js"
     ],
     "css": [
       "assets/prescriptions-BgdLBal1.css"
     ]
   },
-  "_recordLink-BszUKep4.js": {
-    "file": "assets/recordLink-BszUKep4.js",
+  "_recordLink-CenDisL3.js": {
+    "file": "assets/recordLink-CenDisL3.js",
     "name": "recordLink",
     "imports": [
       "_uuid-CBgdkQGR.js",
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_storeRelativePath-CINxl3K5.js",
-      "_graphql-CL23gbla.js",
+      "_graphql-CggYtqCG.js",
       "_routing-BKIwjr28.js"
     ],
     "css": [
@@ -535,24 +535,24 @@
       "_solid-BHkv_d1K.js"
     ]
   },
-  "_tableConfig-D2VfOp_V.css": {
-    "file": "assets/tableConfig-D2VfOp_V.css",
-    "src": "_tableConfig-D2VfOp_V.css"
-  },
-  "_tableConfig-DuICqu2-.js": {
-    "file": "assets/tableConfig-DuICqu2-.js",
+  "_tableConfig-B8FEYuoi.js": {
+    "file": "assets/tableConfig-B8FEYuoi.js",
     "name": "tableConfig",
     "imports": [
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
+      "_intl-D_nLXUZJ.js",
       "_Popover-BGe-3YYN.js",
       "_inTableCell-Dsd9wqjq.js"
     ],
     "css": [
       "assets/tableConfig-D2VfOp_V.css"
     ]
+  },
+  "_tableConfig-D2VfOp_V.css": {
+    "file": "assets/tableConfig-D2VfOp_V.css",
+    "src": "_tableConfig-D2VfOp_V.css"
   },
   "_uuid-CBgdkQGR.js": {
     "file": "assets/uuid-CBgdkQGR.js",
@@ -566,7 +566,7 @@
     ]
   },
   "prototypes.html": {
-    "file": "assets/index-BMC2UPwr.js",
+    "file": "assets/index-DeYcwlmm.js",
     "name": "index",
     "src": "prototypes.html",
     "isEntry": true,
@@ -575,26 +575,26 @@
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
       "_preload-helper-DYl5dUZ5.js",
-      "_Dialog-BMLCupoh.js",
-      "_DataTable-BzbJZIpw.js",
+      "_Dialog-a7oJlKxc.js",
+      "_DataTable-TGbLygqS.js",
       "_Popover-BGe-3YYN.js",
-      "_FilterBar-BY8MiKSv.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
-      "_MultiSelect-BU9HjM3u.js",
-      "_tableConfig-DuICqu2-.js",
-      "_DetailCard-401aqclB.js",
+      "_FilterBar-DzLbeuci.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
+      "_MultiSelect-CSdDfHHR.js",
+      "_tableConfig-B8FEYuoi.js",
+      "_DetailCard-L_juFRG1.js",
       "_storeRelativePath-CINxl3K5.js",
       "_inTableCell-Dsd9wqjq.js",
       "_store-ChlGIn2I.js",
-      "_graphql-CL23gbla.js",
-      "_FieldAction.module-DAt-Bdc_.js",
-      "_StandardButtons-D2_2Y6L5.js",
-      "_ConfirmDialog-CL-fOkw7.js",
-      "_openDocument-BFBRfn5a.js"
+      "_graphql-CggYtqCG.js",
+      "_FieldAction.module-DLqqFpSK.js",
+      "_StandardButtons-J1DVDMXX.js",
+      "_ConfirmDialog-UM-gM0Fu.js",
+      "_openDocument-B4Q-7-hd.js"
     ],
     "dynamicImports": [
       "../../louisatest-source/frontend/node_modules/.pnpm/modern-screenshot@4.7.0/node_modules/modern-screenshot/dist/index.mjs"
@@ -614,19 +614,19 @@
     ]
   },
   "src/domain/confirmOnLeave/UnsavedChangesGuard.tsx": {
-    "file": "assets/UnsavedChangesGuard-BvT8hpWN.js",
+    "file": "assets/UnsavedChangesGuard-B8gt8qPq.js",
     "name": "UnsavedChangesGuard",
     "src": "src/domain/confirmOnLeave/UnsavedChangesGuard.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_solid-BHkv_d1K.js",
-      "_intl-BhQGAUZH.js",
-      "_ConfirmDialog-CL-fOkw7.js",
+      "_intl-D_nLXUZJ.js",
+      "_ConfirmDialog-UM-gM0Fu.js",
       "_routing-BKIwjr28.js"
     ]
   },
   "src/domain/documentForm/formLibrary.ts": {
-    "file": "assets/formLibrary-BRvPLy50.js",
+    "file": "assets/formLibrary-oou6QRJL.js",
     "name": "formLibrary",
     "src": "src/domain/documentForm/formLibrary.ts",
     "isDynamicEntry": true,
@@ -635,21 +635,21 @@
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
-      "_Dialog-BMLCupoh.js",
-      "_DataTable-BzbJZIpw.js",
-      "_DateTimeField-CVS61mXo.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
-      "_MultiSelect-BU9HjM3u.js",
-      "_tableConfig-DuICqu2-.js",
+      "_intl-D_nLXUZJ.js",
+      "_Dialog-a7oJlKxc.js",
+      "_DataTable-TGbLygqS.js",
+      "_DateTimeField-BxJ-JsEb.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
+      "_MultiSelect-CSdDfHHR.js",
+      "_tableConfig-B8FEYuoi.js",
       "_store-ChlGIn2I.js",
-      "_graphql-CL23gbla.js",
-      "_FieldAction.module-DAt-Bdc_.js",
-      "_StandardButtons-D2_2Y6L5.js",
-      "_ConfirmDialog-CL-fOkw7.js",
-      "_prescriptions-dXnR4PlP.js",
-      "_recordLink-BszUKep4.js"
+      "_graphql-CggYtqCG.js",
+      "_FieldAction.module-DLqqFpSK.js",
+      "_StandardButtons-J1DVDMXX.js",
+      "_ConfirmDialog-UM-gM0Fu.js",
+      "_prescriptions-DWZlHV7L.js",
+      "_recordLink-CenDisL3.js"
     ],
     "css": [
       "assets/formLibrary-B083lgQ5.css"
@@ -722,7 +722,7 @@
     "isDynamicEntry": true
   },
   "src/plugin-runtime/shared/sdk.ts": {
-    "file": "assets/shared-plugin-sdk-BYb__Iv2.js",
+    "file": "assets/shared-plugin-sdk-BZpBy0X8.js",
     "name": "shared-plugin-sdk",
     "src": "src/plugin-runtime/shared/sdk.ts",
     "isEntry": true,
@@ -731,33 +731,33 @@
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_dialogConfirm-DmPLAyIq.js",
-      "_intl-BhQGAUZH.js",
+      "_dialogConfirm-DzbQ7Yjt.js",
+      "_intl-D_nLXUZJ.js",
       "_preload-helper-DYl5dUZ5.js",
       "_Popover-BGe-3YYN.js",
-      "_NumberField-0sNx8z2d.js",
-      "_Button-DDfj_Or2.js",
-      "_MultiSelect-BU9HjM3u.js",
-      "_tableConfig-DuICqu2-.js",
-      "_DetailCard-401aqclB.js",
+      "_NumberField-D9GUq-Fn.js",
+      "_Button-DomY_lri.js",
+      "_MultiSelect-CSdDfHHR.js",
+      "_tableConfig-B8FEYuoi.js",
+      "_DetailCard-L_juFRG1.js",
       "_storeRelativePath-CINxl3K5.js",
-      "_Spinner-PKZgd0za.js",
-      "_graphql-CL23gbla.js",
-      "_StandardButtons-D2_2Y6L5.js",
-      "_DateRangeField-CPEPDEKL.js",
-      "_prescriptions-dXnR4PlP.js"
+      "_Spinner-DeuuP0eV.js",
+      "_graphql-CggYtqCG.js",
+      "_StandardButtons-J1DVDMXX.js",
+      "_DateRangeField-CBEseil-.js",
+      "_prescriptions-DWZlHV7L.js"
     ],
     "dynamicImports": [
-      "_DataTable-BzbJZIpw.js",
-      "_FilterBar-BY8MiKSv.js",
+      "_DataTable-TGbLygqS.js",
+      "_FilterBar-DzLbeuci.js",
       "src/domain/documentForm/formLibrary.ts",
       "src/ui/elements/inputs/UploadZone.tsx",
-      "_Dialog-BMLCupoh.js",
-      "_ConfirmDialog-CL-fOkw7.js",
-      "_recordLink-BszUKep4.js",
+      "_Dialog-a7oJlKxc.js",
+      "_ConfirmDialog-UM-gM0Fu.js",
+      "_recordLink-CenDisL3.js",
       "src/domain/confirmOnLeave/UnsavedChangesGuard.tsx",
       "src/plugin-sdk/programIcons/ProgramIconSvg.tsx",
-      "_openDocument-BFBRfn5a.js"
+      "_openDocument-B4Q-7-hd.js"
     ],
     "css": [
       "assets/shared-plugin-sdk-Crib3Iw-.css"
@@ -809,7 +809,7 @@
     "src": "src/prototypes/lao/fonts/noto-sans-lao-lao-wght-normal.woff2"
   },
   "src/ui/elements/inputs/UploadZone.tsx": {
-    "file": "assets/UploadZone-JvGM_Ias.js",
+    "file": "assets/UploadZone-DtMkpLPO.js",
     "name": "UploadZone",
     "src": "src/ui/elements/inputs/UploadZone.tsx",
     "isDynamicEntry": true,
@@ -817,8 +817,8 @@
       "_solid-BHkv_d1K.js",
       "_web-BjTeafRi.js",
       "_icons-MT4tz23V.js",
-      "_intl-BhQGAUZH.js",
-      "_Spinner-PKZgd0za.js"
+      "_intl-D_nLXUZJ.js",
+      "_Spinner-DeuuP0eV.js"
     ],
     "css": [
       "assets/UploadZone-DGjfo0-I.css"
