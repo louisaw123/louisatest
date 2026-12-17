@@ -1733,7 +1733,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..d9a666a 100644
+index 06cb8b8..2ed3e66 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1863,10 +1863,13 @@ index 06cb8b8..d9a666a 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -665,13 +702,20 @@ export const EXACT: Record<string, string> = {
+@@ -665,13 +702,23 @@ export const EXACT: Record<string, string> = {
    'Skin and eyes': 'ຜິວໜັງ ແລະ ຕາ',
    'Vitamins and iron': 'ວິຕາມິນ ແລະ ທາດເຫຼັກ',
    Vaccines: 'ວັກຊີນ',
++  'Delete record': 'ລຶບລາຍການ',
++  'Delete record?': 'ລຶບລາຍການນີ້ບໍ?',
++  "This record will be removed from the dispensing list. This can't be undone.": 'ລາຍການນີ້ຈະຖືກລຶບອອກຈາກລາຍການຈ່າຍຢາ. ບໍ່ສາມາດຍົກເລີກໄດ້.',
 +  'Dispensed record:': 'ລາຍການທີ່ຈ່າຍແລ້ວ:',
 +  'Edit button': 'ປຸ່ມແກ້ໄຂ',
 +  'Top right (now)': 'ເທິງຂວາ (ປັດຈຸບັນ)',
@@ -1888,7 +1891,7 @@ index 06cb8b8..d9a666a 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +727,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +730,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -1898,7 +1901,7 @@ index 06cb8b8..d9a666a 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +754,86 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +757,86 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -1986,7 +1989,7 @@ index 06cb8b8..d9a666a 100644
  };
  
  /**
-@@ -719,6 +841,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +844,14 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -2001,7 +2004,7 @@ index 06cb8b8..d9a666a 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +856,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +859,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -2013,7 +2016,7 @@ index 06cb8b8..d9a666a 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +893,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +896,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -2040,7 +2043,7 @@ index 06cb8b8..d9a666a 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +933,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +936,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -2100,7 +2103,7 @@ index 06cb8b8..d9a666a 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +1015,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +1018,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -2129,7 +2132,7 @@ index 06cb8b8..d9a666a 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +1043,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1046,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -2192,7 +2195,7 @@ index 06cb8b8..d9a666a 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1118,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1121,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -2427,10 +2430,10 @@ index d830ef1..87d730a 100644
          <Button size="small" onClick={() => props.onSave(text())}>
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..fa7bde3
+index 0000000..d15b091
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2248 @@
+@@ -0,0 +1,2284 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2491,6 +2494,7 @@ index 0000000..fa7bde3
 +import {
 +  recordById as standardRecordById,
 +  upsertSimpleDispense,
++  deleteRecords,
 +} from '../dispensary-patient-search/dispensingRecords';
 +import {
 +  CARE_LABEL,
@@ -3158,6 +3162,19 @@ index 0000000..fa7bde3
 +      : editing()
 +        ? 'Save changes'
 +        : 'Dispense';
++
++  /* Delete a finished record (while editing it): gone from today's visits
++     and from the dispensing records list, then back to that list. */
++  const [deleteAsk, setDeleteAsk] = createSignal(false);
++  const deleteRecord = () => {
++    const e = editing();
++    setDeleteAsk(false);
++    if (!e) return;
++    deleteRecords([e.standardId ?? ownKey(e)]);
++    setRecords(records().filter(r => r.id !== e.id));
++    seeded = records();
++    props.onRecords();
++  };
 +
 +  const dispense = () => {
 +    if (missing().length) {
@@ -4306,15 +4323,27 @@ index 0000000..fa7bde3
 +                  </div>
 +                </Show>
 +                <div class={styles.cartActions} hidden={locked()}>
-+                  <Button
-+                    class={styles.dispense}
-+                    data-warn={missing().length > 0 || undefined}
-+                    disabled={!missing().length && !cart().length}
-+                    icon={missing().length ? undefined : <CheckCircleIcon />}
-+                    onClick={dispense}
-+                  >
-+                    {dispenseLabel()}
-+                  </Button>
++                  <div class={styles.saveRow}>
++                    <Show when={editing()}>
++                      <Button
++                        variant="secondary"
++                        class={`${styles.danger} ${styles.deleteRecord}`}
++                        icon={<TrashIcon />}
++                        onClick={() => setDeleteAsk(true)}
++                      >
++                        Delete record
++                      </Button>
++                    </Show>
++                    <Button
++                      class={styles.dispense}
++                      data-warn={missing().length > 0 || undefined}
++                      disabled={!missing().length && !cart().length}
++                      icon={missing().length ? undefined : <CheckCircleIcon />}
++                      onClick={dispense}
++                    >
++                      {dispenseLabel()}
++                    </Button>
++                  </div>
 +                  <div class={styles.cartLinks}>
 +                    <Show when={!editing()}>
 +                      <Button variant="ghost" onClick={() => setCart([])}>
@@ -4495,6 +4524,16 @@ index 0000000..fa7bde3
 +          setExitAsk(false);
 +          props.onRecords();
 +        }}
++      />
++
++      <ConfirmDialog
++        open={deleteAsk()}
++        onClose={() => setDeleteAsk(false)}
++        title="Delete record?"
++        message="This record will be removed from the dispensing list. This can't be undone."
++        confirmLabel="Delete record"
++        confirmVariant="danger"
++        onConfirm={deleteRecord}
 +      />
 +
 +      {/* The audit log, laid out as open mSupply's Log tab: newest first. */}
@@ -4681,10 +4720,10 @@ index 0000000..fa7bde3
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..cccc8eb
+index 0000000..8d7fdb2
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1693 @@
+@@ -0,0 +1,1712 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -6377,6 +6416,25 @@ index 0000000..cccc8eb
 +.barEdit svg {
 +  inline-size: 1rem;
 +  block-size: 1rem;
++}
++
++/* louisatest: while editing a finished record, Delete record (red) on the
++   left of Save changes. */
++.saveRow {
++  display: flex;
++  gap: var(--space-2);
++}
++
++.saveRow > .dispense {
++  flex: 1;
++  inline-size: auto;
++}
++
++.saveRow > .deleteRecord {
++  flex: 0 0 auto;
++  min-block-size: 3rem;
++  padding-inline: var(--space-4);
++  border-color: var(--error-main);
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
