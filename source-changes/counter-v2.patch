@@ -1535,18 +1535,9 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..80ec833 100644
+index 06cb8b8..7a17115 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
-@@ -111,7 +111,7 @@ export const EXACT: Record<string, string> = {
-     'ວັນທີເສຍຊີວິດ, ຖ້າຄົນເຈັບເສຍຊີວິດແລ້ວ',
-   'Prototype settings': 'ການຕັ້ງຄ່າຕົ້ນແບບ',
-   'Patient search:': 'ການຄົ້ນຫາຄົນເຈັບ:',
--  'Choose the patient in a dialog': 'ເລືອກຄົນເຈັບໃນໜ້າຕ່າງ',
-+  'Choose the patient in a dialog': 'ເລືອກຄົນເຈັບນອນໜ້າຕ່າງ',
-   'Search as you type': 'ຄົ້ນຫາໃນຂະນະພິມ',
-   'Date of birth': 'ວັນເດືອນປີເກີດ',
-   'This site is the central server': 'ບ່ອນນີ້ແມ່ນເຊີບເວີກາງ',
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
    'Three numeric boxes, each usable on its own':
      'ສາມຊ່ອງຕົວເລກ, ໃຊ້ແຕ່ລະຊ່ອງແຍກກັນໄດ້',
