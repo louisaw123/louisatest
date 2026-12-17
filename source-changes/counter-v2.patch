@@ -2333,10 +2333,10 @@ index d830ef1..87d730a 100644
          <Button size="small" onClick={() => props.onSave(text())}>
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..582afc7
+index 0000000..af0250a
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2182 @@
+@@ -0,0 +1,2198 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2854,6 +2854,7 @@ index 0000000..582afc7
 +  /* Portrait: the black To dispense bar folds the list away and back.
 +     Open by default, and it opens again whenever a medicine is added. */
 +  const [cartOpen, setCartOpen] = createSignal(true);
++  let kbAtPress = false;
 +  let cartCount = 0;
 +  createEffect(() => {
 +    const n = cart().length;
@@ -4057,12 +4058,27 @@ index 0000000..582afc7
 +                type="button"
 +                class={styles.cartTop}
 +                aria-expanded={cartOpen()}
-+                onClick={() => setCartOpen(!cartOpen())}
++                // With the keyboard up the bar is all there is (the list is
++                // tucked away): a tap closes the keyboard and pops it all up.
++                // Read on press, as the keyboard may be gone by the click.
++                onPointerDown={() => {
++                  kbAtPress = document.documentElement.hasAttribute('data-kb');
++                }}
++                onClick={() => {
++                  if (kbAtPress) {
++                    kbAtPress = false;
++                    (document.activeElement as HTMLElement | null)?.blur();
++                    setCartOpen(true);
++                  } else setCartOpen(!cartOpen());
++                }}
 +              >
 +                <b>
 +                  <span>{locked() ? 'Dispensed' : 'To dispense'}</span>
 +                  {cart().length ? ` (${cart().length})` : ''}
 +                </b>
++                <span class={styles.cartBarTotal}>
++                  {formatMoney(total())}
++                </span>
 +                <span
 +                  class={styles.cartArrow}
 +                  aria-label={cartOpen() ? 'Hide list' : 'Show list'}
@@ -4521,10 +4537,10 @@ index 0000000..582afc7
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..24eec51
+index 0000000..bfb31d8
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1620 @@
+@@ -0,0 +1,1660 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -5693,10 +5709,6 @@ index 0000000..24eec51
 +    padding-block-end: var(--space-4);
 +  }
 +
-+  .visit:has(.visitCol input:focus) .visitCol {
-+    padding-block-end: 60dvh;
-+  }
-+
 +  .cart {
 +    max-block-size: none;
 +    border-inline-start: 0;
@@ -5707,8 +5719,10 @@ index 0000000..24eec51
 +    overflow: visible;
 +  }
 +
-+  .visit:has(.visitCol input:focus) .cart {
-+    display: none;
++  /* Room below To dispense while typing, so the box can ride to the top
++     with its list under it; To dispense stays, just after the form. */
++  .visit:has(.visitCol input:focus) {
++    padding-block-end: 50dvh;
 +  }
 +
 +  .list,
@@ -6138,12 +6152,54 @@ index 0000000..24eec51
 +  background: var(--color-surface-subtle, #f5f6f8);
 +}
 +
-+/* The tablet keyboard is up and a visit field is being typed in: To dispense
-+   (list, total and Dispense) steps out so the field and its list have the
-+   room. It comes back as soon as the keyboard closes. */
-+:global(html[data-kb]) .visit:has(:is(input, textarea):focus) .cart,
-+:global(html[data-kb]) .visit:has(:is(input, textarea):focus) .cart > * {
-+  display: none !important;
++/* The bar's total shows only while the list is tucked away for the keyboard. */
++.cartBarTotal {
++  display: none;
++  margin-inline-start: auto;
++  font-weight: var(--weight-semibold);
++}
++
++/* Tablet with the keyboard up (e.g. Samsung Tab A8): To dispense shrinks to
++   its black bar (count, total and an up arrow) so the form keeps the room.
++   Tapping the bar closes the keyboard and the whole list pops back up. */
++@media (width <= 60rem) {
++  :global(html[data-kb]) .visit .lines,
++  :global(html[data-kb]) .visit .cartFoot {
++    display: none;
++  }
++
++  :global(html[data-kb]) .visit .cartBarTotal {
++    display: inline;
++  }
++
++  :global(html[data-kb]) .visit .cartArrow svg {
++    transform: rotate(180deg);
++  }
++}
++
++/* Landscape with the keyboard up (one page that scrolls): the same black bar
++   after the form, its list tucked away until it is tapped. */
++@media (height <= 30rem) {
++  .visit:has(.visitCol input:focus) .lines,
++  .visit:has(.visitCol input:focus) .cartFoot {
++    display: none;
++  }
++
++  .visit:has(.visitCol input:focus) .cartBarTotal {
++    display: inline;
++  }
++
++  .visit:has(.visitCol input:focus) .cartArrow {
++    display: inline-flex;
++  }
++
++  .visit:has(.visitCol input:focus) .cartArrow svg {
++    transform: rotate(180deg);
++  }
++
++  .visit:has(.visitCol input:focus) .cartTop {
++    cursor: pointer;
++  }
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
