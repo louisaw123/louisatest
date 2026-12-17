@@ -319,6 +319,38 @@ index 1c29d59..dff20d9 100644
                </FormSection>
              </InsetPanel>
            </FormColumn>
+diff --git a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
+index efd3a64..b98ac60 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
++++ b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
+@@ -64,6 +64,10 @@ import {
+   type DemoPatient,
+ } from './patients';
+ import styles from './dobSearch.module.css';
++import {
++  serviceTypesOn,
++  setServiceTypesOn,
++} from '../hc-dispensing/dispensingData';
+ 
+ /*
+  * ═══════════════════════════════════════════════════════════════════════
+@@ -562,6 +566,16 @@ const DispensaryPatientSearchDemo = (props: DispensaryPatientSearchProps) => {
+             onChange={setCanEditPatients}
+           />
+         )}
++        {/* louisatest: Service type and Type of service on the dispensing
++            visit, off by default. */}
++        {settingsGroup(
++          'Dispensing visit:',
++          <ToggleSwitch
++            label="Service type"
++            checked={serviceTypesOn()}
++            onChange={setServiceTypesOn}
++          />
++        )}
+       </Stack>
+     </Popover>
+   );
 diff --git a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
 index 5d3364a..adef5b9 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
@@ -471,10 +503,23 @@ index 2688fda..4263d2e 100644
    /** Paid at the counter: show the costs and the total to collect. */
    collect: boolean;
 diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
-index adb67a7..65629cc 100644
+index adb67a7..b92321c 100644
 --- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
 +++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
-@@ -111,6 +111,7 @@ import {
+@@ -92,11 +92,7 @@ import {
+ } from '../../ui/icons';
+ import { genderLabel, type PatientOption } from '../../domain/patient';
+ import { commonAmounts, commonMedicineIds } from './commonMedicines';
+-import {
+-  EarlierToday,
+-  RecentView,
+-  todaysDispenses,
+-} from './RecentDispenses';
++import { EarlierToday, RecentView, todaysDispenses } from './RecentDispenses';
+ import { MedicinePad, type PadLayout } from './MedicinePad';
+ import { WhoDialog } from './WhoDialog';
+ import { DispensedDialog, DispensedSummary } from './DispensedDialog';
+@@ -111,6 +107,7 @@ import {
    type Diagnosis,
  } from './diagnoses';
  import { AmountDialog } from './AmountDialog';
@@ -482,7 +527,55 @@ index adb67a7..65629cc 100644
  import { Basket } from './Basket';
  import { scrollToTopOf, StepHeading, StepMarker } from './Steps';
  import { TodayView } from './TodayView';
-@@ -6735,6 +6736,7 @@ export const HcDispensingPrototype = () => {
+@@ -177,6 +174,8 @@ import {
+   setDisplayCurrency,
+   adminFeesOn,
+   setAdminFeesOn,
++  serviceTypesOn,
++  setServiceTypesOn,
+   type PrototypeCurrency,
+ } from './dispensingData';
+ import styles from './hcDispensing.module.css';
+@@ -2156,6 +2155,16 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+       placement="bottom-end"
+     >
+       <Stack gap="lg" class={styles.settingsPanel}>
++        <Stack gap="sm">
++          <Text variant="bodySmall">Visit:</Text>
++          {/* Off by default: Service type and Type of service are asked
++              only where the store wants them. */}
++          <ToggleSwitch
++            label="Service type"
++            checked={serviceTypesOn()}
++            onChange={setServiceTypesOn}
++          />
++        </Stack>
+         <Stack gap="sm">
+           <Text variant="bodySmall">Medicines as:</Text>
+           {/* Grid or List: an open question (only one is to be built), so
+@@ -3590,9 +3599,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+           d => chosen(d) && !TOP_DIAGNOSES.some(top => top.id === d.id)
+         ),
+       ];
+-    return DIAGNOSES_AZ.filter(
+-      d => !text || dxFits(d.name, text) || chosen(d)
+-    );
++    return DIAGNOSES_AZ.filter(d => !text || dxFits(d.name, text) || chosen(d));
+   };
+   const dxToggle = (diagnosis: Diagnosis) => {
+     const on = () => diagnoses().some(d => d.id === diagnosis.id);
+@@ -4657,9 +4664,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+     </Show>
+   );
+   const parkedWho = (kept: KeptCounter) =>
+-    kept.recipient
+-      ? forWhom(kept.recipient)
+-      : 'a patient';
++    kept.recipient ? forWhom(kept.recipient) : 'a patient';
+   const parkedBanner = () => (
+     <Show when={parked()}>
+       {kept => (
+@@ -6735,6 +6740,7 @@ export const HcDispensingPrototype = () => {
            }
            listDateRange={listToday() ? todayRange() : undefined}
            onOpenFromList={
@@ -490,7 +583,7 @@ index adb67a7..65629cc 100644
              fromHistory()
                ? id => {
                    const rx = standardRecordById(id);
-@@ -6756,22 +6758,11 @@ export const HcDispensingPrototype = () => {
+@@ -6756,22 +6762,11 @@ export const HcDispensingPrototype = () => {
          />
        }
      >
@@ -541,7 +634,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..0382bdd 100644
+index 6f0efc9..6620b15 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,11 @@ export interface Pack {
@@ -1347,7 +1440,7 @@ index 6f0efc9..0382bdd 100644
  /*
   * PROTOTYPE PREFERENCES — money (Prototype settings).
   *
-@@ -748,13 +899,29 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
+@@ -748,13 +899,50 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
    inpatient: 30000,
  };
  
@@ -1367,17 +1460,38 @@ index 6f0efc9..0382bdd 100644
   * charged AT THE TIME — copied onto the record, so changing the store's fee
   * later does not rewrite the morning's takings.
   */
-+/** louisatest: the services given at the visit — a set list, any number. */
-+export const SERVICE_TYPES = ['Family planning', 'HIV', 'Vaccination'] as const;
-+export type ServiceType = (typeof SERVICE_TYPES)[number];
++/*
++ * louisatest: the services given at the visit — a service type, then the
++ * type of service within it. Set lists, any number of each, no free text.
++ * Example lists for now. Asked only when the store turns it on (Prototype
++ * settings › Service type), off by default.
++ */
++export const SERVICE_ITEMS = {
++  'Family planning': ['Pill', 'Injection (Depo)', 'Implant', 'IUD', 'Condoms'],
++  HIV: ['HIV test', 'ART refill', 'PrEP'],
++  Nutrition: [
++    'Vitamin A',
++    'Deworming',
++    'Iron / folic acid',
++    'Growth monitoring',
++  ],
++  Vaccination: ['BCG', 'Measles-Rubella', 'Pentavalent', 'Polio', 'Tetanus'],
++} as const;
++export type ServiceType = keyof typeof SERVICE_ITEMS;
++export const SERVICE_TYPES = Object.keys(SERVICE_ITEMS) as ServiceType[];
++
++const [serviceTypesOn, setServiceTypesOn] = createSignal(false);
++export { serviceTypesOn, setServiceTypesOn };
 +
  export interface Visit {
    care: CareType;
 +  services?: ServiceType[];
++  /** The types of service within them ("Vitamin A"). */
++  serviceItems?: string[];
    payment: PaymentType;
    adminFee: number;
  }
-@@ -979,7 +1146,8 @@ export interface DispenseRecord {
+@@ -979,7 +1167,8 @@ export interface DispenseRecord {
  
  /** What one record came to: its medicines plus the visit's admin fee. */
  export const recordTotal = (record: DispenseRecord): number =>
@@ -1387,7 +1501,7 @@ index 6f0efc9..0382bdd 100644
  
  /**
   * A prototype clock. Deterministic on purpose — a demo that re-labels itself
-@@ -1120,7 +1288,12 @@ export const dayByPayment = (
+@@ -1120,7 +1309,12 @@ export const dayByPayment = (
                totals[record.visit.payment] + recordTotal(record),
            }
          : totals,
@@ -1401,7 +1515,7 @@ index 6f0efc9..0382bdd 100644
    );
  
  /**
-@@ -1139,7 +1312,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1139,7 +1333,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1410,7 +1524,7 @@ index 6f0efc9..0382bdd 100644
        ],
      },
      {
-@@ -1181,7 +1354,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1181,7 +1375,7 @@ export const seedRecords = (): DispenseRecord[] => {
        recipient: { kind: 'generic', name: 'Noy' },
        source: 'clinic',
        via: 'counter',
@@ -1419,7 +1533,7 @@ index 6f0efc9..0382bdd 100644
        lines: [
          { medicineId: 'ibu', amounts: [20] },
          { medicineId: 'ors', amounts: [5] },
-@@ -1195,10 +1368,10 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1195,10 +1389,10 @@ export const seedRecords = (): DispenseRecord[] => {
        via: 'counter',
        visit: {
          care: 'outpatient',
@@ -1433,7 +1547,7 @@ index 6f0efc9..0382bdd 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1403,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1424,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1442,7 +1556,7 @@ index 6f0efc9..0382bdd 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1415,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1436,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1451,7 +1565,7 @@ index 6f0efc9..0382bdd 100644
      })),
    ];
  };
-@@ -1294,11 +1467,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1488,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1535,7 +1649,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..7a17115 100644
+index 06cb8b8..0e91405 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1572,12 +1686,34 @@ index 06cb8b8..7a17115 100644
    "You don't have permission to edit patients": 'ທ່ານບໍ່ມີສິດແກ້ໄຂຄົນເຈັບ',
    'Search other diagnoses': 'ຄົ້ນຫາການວິນິດໄສອື່ນ',
  
-@@ -256,6 +252,23 @@ export const EXACT: Record<string, string> = {
+@@ -256,6 +252,45 @@ export const EXACT: Record<string, string> = {
    Price: 'ລາຄາ',
    Directions: 'ວິທີໃຊ້',
    'Patient type': 'ປະເພດຄົນເຈັບ',
 +  // Service type and the diagnosis list
 +  'Service type': 'ປະເພດບໍລິການ',
++  'Type of service': 'ລາຍການບໍລິການ',
++  'Choose a service type first': 'ເລືອກປະເພດບໍລິການກ່ອນ',
++  'Visit:': 'ການມາກວດ:',
++  'Dispensing visit:': 'ການຈ່າຍຢາ:',
++  Nutrition: 'ໂພຊະນາການ',
++  Pill: 'ຢາເມັດຄຸມກຳເນີດ',
++  'Injection (Depo)': 'ຢາສັກຄຸມກຳເນີດ (Depo)',
++  Implant: 'ຢາຝັງຄຸມກຳເນີດ',
++  IUD: 'ຫ່ວງອະນາໄມ (IUD)',
++  Condoms: 'ຖົງຢາງອະນາໄມ',
++  'HIV test': 'ກວດ HIV',
++  'ART refill': 'ຮັບຢາ ART',
++  PrEP: 'PrEP',
++  'Vitamin A': 'ວິຕາມິນ A',
++  Deworming: 'ຢາຂ້າແມ່ທ້ອງ',
++  'Iron / folic acid': 'ທາດເຫຼັກ / ກົດໂຟລິກ',
++  'Growth monitoring': 'ຕິດຕາມການເຕີບໂຕ',
++  BCG: 'BCG',
++  'Measles-Rubella': 'ໝາກແດງ-ຫັດເຢຍລະມັນ',
++  Pentavalent: 'Pentavalent',
++  Polio: 'ໂປລີໂອ',
++  Tetanus: 'ບາດທະຍັກ',
 +  HIV: 'HIV',
 +  Vaccination: 'ສັກຢາກັນພະຍາດ',
 +  'Tap to choose…': 'ແຕະເພື່ອເລືອກ…',
@@ -1596,7 +1732,7 @@ index 06cb8b8..7a17115 100644
    'Paid by': 'ຈ່າຍໂດຍ',
    'The system shows': 'ລະບົບສະແດງ',
    Dispensed: 'ຈ່າຍຢາແລ້ວ',
-@@ -275,6 +288,7 @@ export const EXACT: Record<string, string> = {
+@@ -275,6 +310,7 @@ export const EXACT: Record<string, string> = {
    'Dispensing record': 'ບັນທຶກການຈ່າຍຢາ',
    Total: 'ຍອດລວມ',
    'Dispensed by': 'ຈ່າຍຢາໂດຍ',
@@ -1604,7 +1740,7 @@ index 06cb8b8..7a17115 100644
    'You do not have permission to cancel a finished dispense.':
      'ທ່ານບໍ່ມີສິດຍົກເລີກການຈ່າຍຢາທີ່ສຳເລັດແລ້ວ.',
    'Not chosen': 'ຍັງບໍ່ໄດ້ເລືອກ',
-@@ -361,7 +375,7 @@ export const EXACT: Record<string, string> = {
+@@ -361,7 +397,7 @@ export const EXACT: Record<string, string> = {
    'Recent patients as a full list': 'ຄົນເຈັບຫຼ້າສຸດ ເປັນລາຍການເຕັມ',
    'Colours and icons on medicines': 'ສີ ແລະ ໄອຄອນໃນຢາ',
    'Search card after the medicines': 'ບັດຄົ້ນຫາ ຢູ່ຫຼັງຢາ',
@@ -1613,7 +1749,7 @@ index 06cb8b8..7a17115 100644
    'Cart:': 'ກະຕ່າ:',
    'Show Earlier today when empty': 'ສະແດງ ກ່ອນໜ້ານີ້ມື້ນີ້ ເມື່ອຫວ່າງ',
    'Currency:': 'ສະກຸນເງິນ:',
-@@ -373,8 +387,8 @@ export const EXACT: Record<string, string> = {
+@@ -373,8 +409,8 @@ export const EXACT: Record<string, string> = {
    Outpatient: 'ຄົນເຈັບນອກ',
    outpatient: 'ຄົນເຈັບນອກ',
    'Every visit': 'ທຸກຄັ້ງທີ່ມາ',
@@ -1624,7 +1760,7 @@ index 06cb8b8..7a17115 100644
  
    // ─── Dispensing screen ────────────────────────────────────────────────
    'Dispense undone. The medicines are back in the cart. Change them and dispense again, or clear the cart.':
-@@ -432,7 +446,7 @@ export const EXACT: Record<string, string> = {
+@@ -432,7 +468,7 @@ export const EXACT: Record<string, string> = {
    'Choose…': 'ເລືອກ…',
    Yesterday: 'ມື້ວານ',
    'Recent patients': 'ຄົນເຈັບຫຼ້າສຸດ',
@@ -1633,7 +1769,7 @@ index 06cb8b8..7a17115 100644
      'ບໍ່ພົບຢູ່ນີ້. ບໍ່ສາມາດເຊື່ອມຕໍ່ສະຖານບໍລິການສຸຂະພາບອື່ນໄດ້.',
    'No matches here · at another health facility:':
      'ບໍ່ພົບຢູ່ນີ້ · ຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ:',
-@@ -557,7 +571,8 @@ export const EXACT: Record<string, string> = {
+@@ -557,7 +593,8 @@ export const EXACT: Record<string, string> = {
    'Still to count': 'ຍັງຕ້ອງນັບ',
    'Count what is still in the bag and type it in. Anything left goes back on the clinic shelf — you do not need to do the sums.':
      'ນັບສິ່ງທີ່ຍັງຢູ່ໃນກະເປົ໋າ ແລ້ວພິມໃສ່. ສິ່ງທີ່ເຫຼືອຈະກັບຄືນໄປຊັ້ນຂອງສຸກສາລາ — ທ່ານບໍ່ຈຳເປັນຕ້ອງຄິດໄລ່.',
@@ -1643,7 +1779,7 @@ index 06cb8b8..7a17115 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -668,10 +683,11 @@ export const EXACT: Record<string, string> = {
+@@ -668,10 +705,11 @@ export const EXACT: Record<string, string> = {
  
    // ─── Payment ──────────────────────────────────────────────────────────
    Cash: 'ເງິນສົດ',
@@ -1659,7 +1795,7 @@ index 06cb8b8..7a17115 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +699,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +721,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -1669,7 +1805,7 @@ index 06cb8b8..7a17115 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +726,85 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +748,85 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -1756,7 +1892,7 @@ index 06cb8b8..7a17115 100644
  };
  
  /**
-@@ -719,6 +812,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +834,14 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -1771,7 +1907,7 @@ index 06cb8b8..7a17115 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +827,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +849,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -1783,7 +1919,7 @@ index 06cb8b8..7a17115 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +864,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +886,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -1810,7 +1946,7 @@ index 06cb8b8..7a17115 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +904,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +926,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -1870,7 +2006,7 @@ index 06cb8b8..7a17115 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +986,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +1008,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -1899,7 +2035,7 @@ index 06cb8b8..7a17115 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +1014,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1036,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -1962,7 +2098,7 @@ index 06cb8b8..7a17115 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1089,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1111,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -2049,10 +2185,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..f38cc9a
+index 0000000..582afc7
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2084 @@
+@@ -0,0 +1,2182 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2121,7 +2257,9 @@ index 0000000..f38cc9a
 +  type CareType,
 +  paysMedicines,
 +  serviceFeeFor,
++  SERVICE_ITEMS,
 +  SERVICE_TYPES,
++  serviceTypesOn,
 +  type ServiceType,
 +  units,
 +  createClinicClock,
@@ -2412,6 +2550,120 @@ index 0000000..f38cc9a
 +      record.id
 +  );
 +
++/**
++ * louisatest: a tap-to-choose box of chips over a set list, as Service type
++ * and Type of service use. Any number; tap a chip to take it off. Groups
++ * give the list headings (Type of service, by its service type).
++ */
++const ChipPicker = (props: {
++  pick: string;
++  label: string;
++  chosen: string[];
++  groups: { head?: string; items: readonly string[] }[];
++  open: boolean;
++  setOpen: (open: boolean) => void;
++  locked: boolean;
++  /** Shown in the box, and the box does nothing, while this is set. */
++  disabledText?: string;
++  onAdd: (item: string) => void;
++  onRemove: (item: string) => void;
++}) => {
++  const off = () => props.locked || !!props.disabledText;
++  const left = () =>
++    props.groups
++      .map(g => ({
++        ...g,
++        items: g.items.filter(i => !props.chosen.includes(i)),
++      }))
++      .filter(g => g.items.length);
++  return (
++    <div
++      class={`${styles.field} ${styles.serviceField}`}
++      data-pick={props.pick}
++    >
++      <span class={styles.label}>{props.label}</span>
++      <div class={styles.dxWrap}>
++        <div
++          class={`${styles.dxBox} ${styles.tapBox}`}
++          role="button"
++          tabindex={off() ? -1 : 0}
++          aria-haspopup="listbox"
++          aria-expanded={props.open}
++          aria-disabled={off() || undefined}
++          aria-label={props.label}
++          onClick={e => {
++            if (off()) return;
++            if ((e.target as HTMLElement).closest('button')) return;
++            props.setOpen(!props.open);
++          }}
++          onKeyDown={e => {
++            if (off()) return;
++            if (e.key === 'Enter' || e.key === ' ') {
++              e.preventDefault();
++              props.setOpen(!props.open);
++            }
++            if (e.key === 'Escape') props.setOpen(false);
++          }}
++        >
++          <For each={props.chosen}>
++            {item => (
++              <button
++                type="button"
++                class={styles.chip}
++                disabled={props.locked}
++                onClick={() => props.onRemove(item)}
++              >
++                {props.locked ? item : `${item} ✕`}
++              </button>
++            )}
++          </For>
++          <Show when={!props.chosen.length}>
++            <span class={styles.placeholder}>
++              {props.locked
++                ? 'None recorded'
++                : (props.disabledText ?? 'Tap to choose…')}
++            </span>
++          </Show>
++          <Show when={!off()}>
++            <span class={styles.tapChevron}>
++              <ChevronDownIcon />
++            </span>
++          </Show>
++        </div>
++        <Show when={props.open && !off()}>
++          <div class={styles.list} role="listbox">
++            <For
++              each={left()}
++              fallback={<p class={styles.muted}>All chosen</p>}
++            >
++              {g => (
++                <>
++                  <Show when={g.head}>
++                    <p class={styles.listHead}>{g.head}</p>
++                  </Show>
++                  <For each={g.items}>
++                    {item => (
++                      <button
++                        role="option"
++                        onClick={() => {
++                          props.onAdd(item);
++                          props.setOpen(false);
++                        }}
++                      >
++                        {item}
++                      </button>
++                    )}
++                  </For>
++                </>
++              )}
++            </For>
++          </div>
++        </Show>
++      </div>
++    </div>
++  );
++};
++
 +export const CounterScreen = (props: {
 +  /** Back from the start screen: the dispensing records list. */
 +  onRecords: () => void;
@@ -2435,6 +2687,16 @@ index 0000000..f38cc9a
 +  const [careOpen, setCareOpen] = createSignal(false);
 +  const [services, setServices] = createSignal<ServiceType[]>([]);
 +  const [servicesOpen, setServicesOpen] = createSignal(false);
++  const [serviceItems, setServiceItems] = createSignal<string[]>([]);
++  const [itemsOpen, setItemsOpen] = createSignal(false);
++  /* Taking a service type away takes its types of service with it. */
++  const removeService = (sv: ServiceType) => {
++    setServices(services().filter(x => x !== sv));
++    const keep = new Set<string>(
++      services().flatMap(x => [...SERVICE_ITEMS[x]])
++    );
++    setServiceItems(serviceItems().filter(i => keep.has(i)));
++  };
 +  /** A finished record opened again: Dispense saves over it. */
 +  const [editing, setEditing] = createSignal<DispenseRecord | null>(null);
 +  /* A finished record opens read-only: nothing changes until Edit. */
@@ -2467,6 +2729,8 @@ index 0000000..f38cc9a
 +    setCare('outpatient');
 +    setServices([]);
 +    setServicesOpen(false);
++    setServiceItems([]);
++    setItemsOpen(false);
 +    setCareOpen(true);
 +    setDiagnoses([]);
 +    setCart([]);
@@ -2507,6 +2771,7 @@ index 0000000..f38cc9a
 +    setPayment(own.visit?.payment ?? null);
 +    setCare(own.visit?.care ?? 'outpatient');
 +    setServices(own.visit?.services ?? []);
++    setServiceItems(own.visit?.serviceItems ?? []);
 +    setCareOpen(false);
 +    setDiagnoses(diagnosesOf(own));
 +    setCart(
@@ -2718,7 +2983,8 @@ index 0000000..f38cc9a
 +    };
 +    const visit = {
 +      care: care(),
-+      services: services(),
++      services: serviceTypesOn() ? services() : undefined,
++      serviceItems: serviceTypesOn() ? serviceItems() : undefined,
 +      payment: payment()!,
 +      adminFee: serviceFeeFor(care(), payment()),
 +    };
@@ -2966,6 +3232,7 @@ index 0000000..f38cc9a
 +    if (!el.closest(`.${styles.dxWrap}`)) setDxOpen(false);
 +    if (!el.closest('[data-pick="care"]')) setCareOpen(false);
 +    if (!el.closest('[data-pick="services"]')) setServicesOpen(false);
++    if (!el.closest('[data-pick="items"]')) setItemsOpen(false);
 +    if (!el.closest(`.${styles.medWrap}`)) setMedOpen(false);
 +  };
 +  document.addEventListener('pointerdown', outside);
@@ -3285,9 +3552,14 @@ index 0000000..f38cc9a
 +                      <LabelledValue label="Patient type" variant="field">
 +                        {CARE_LABEL[care()]}
 +                      </LabelledValue>
-+                      <LabelledValue label="Service type" variant="field">
-+                        {services().join(', ') || '—'}
-+                      </LabelledValue>
++                      <Show when={serviceTypesOn()}>
++                        <LabelledValue label="Service type" variant="field">
++                          {services().join(', ') || '—'}
++                        </LabelledValue>
++                        <LabelledValue label="Type of service" variant="field">
++                          {serviceItems().join(', ') || '—'}
++                        </LabelledValue>
++                      </Show>
 +                      <LabelledValue label="Paid by" variant="field">
 +                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
 +                      </LabelledValue>
@@ -3335,7 +3607,9 @@ index 0000000..f38cc9a
 +                                  setCareOpen(false);
 +                                  // The one hand-on: Service type opens next.
 +                                  // Everything after it waits for a tap.
-+                                  setServicesOpen(true);
++                                  // Service type opens next, when the store
++                                  // asks for it.
++                                  if (serviceTypesOn()) setServicesOpen(true);
 +                                }}
 +                              >
 +                                {CARE_LABEL[c]}
@@ -3347,85 +3621,45 @@ index 0000000..f38cc9a
 +                    </div>
 +                  </div>
 +
-+                  {/* Service type: any of a set list, chips like Diagnosis,
-+                      no typing. */}
-+                  <div
-+                    class={`${styles.field} ${styles.serviceField}`}
-+                    data-pick="services"
-+                  >
-+                    <span class={styles.label}>Service type</span>
-+                    <div class={styles.dxWrap}>
-+                      <div
-+                        class={`${styles.dxBox} ${styles.tapBox}`}
-+                        role="button"
-+                        tabindex={locked() ? -1 : 0}
-+                        aria-haspopup="listbox"
-+                        aria-expanded={servicesOpen()}
-+                        aria-label="Service type"
-+                        onClick={e => {
-+                          if (locked()) return;
-+                          if ((e.target as HTMLElement).closest('button'))
-+                            return;
-+                          setServicesOpen(!servicesOpen());
-+                        }}
-+                        onKeyDown={e => {
-+                          if (locked()) return;
-+                          if (e.key === 'Enter' || e.key === ' ') {
-+                            e.preventDefault();
-+                            setServicesOpen(!servicesOpen());
-+                          }
-+                          if (e.key === 'Escape') setServicesOpen(false);
-+                        }}
-+                      >
-+                        <For each={services()}>
-+                          {sv => (
-+                            <button
-+                              type="button"
-+                              class={styles.chip}
-+                              disabled={locked()}
-+                              onClick={() =>
-+                                setServices(services().filter(x => x !== sv))
-+                              }
-+                            >
-+                              {locked() ? sv : `${sv} ✕`}
-+                            </button>
-+                          )}
-+                        </For>
-+                        <Show when={!services().length}>
-+                          <span class={styles.placeholder}>
-+                            {locked() ? 'None recorded' : 'Tap to choose…'}
-+                          </span>
-+                        </Show>
-+                        <Show when={!locked()}>
-+                          <span class={styles.tapChevron}>
-+                            <ChevronDownIcon />
-+                          </span>
-+                        </Show>
-+                      </div>
-+                      <Show when={servicesOpen() && !locked()}>
-+                        <div class={styles.list} role="listbox">
-+                          <For
-+                            each={SERVICE_TYPES.filter(
-+                              sv => !services().includes(sv)
-+                            )}
-+                            fallback={<p class={styles.muted}>All chosen</p>}
-+                          >
-+                            {sv => (
-+                              <button
-+                                role="option"
-+                                onClick={() => {
-+                                  setServices([...services(), sv]);
-+                                  setServicesOpen(false);
-+                                }}
-+                              >
-+                                {sv}
-+                              </button>
-+                            )}
-+                          </For>
-+                        </div>
-+                      </Show>
-+                    </div>
-+                  </div>
++                  {/* Service type, then Type of service: set lists, chips
++                      like Diagnosis, no typing. Only when the store turns
++                      it on (Prototype settings). */}
++                  <Show when={serviceTypesOn()}>
++                    <ChipPicker
++                      pick="services"
++                      label="Service type"
++                      chosen={services()}
++                      groups={[{ items: SERVICE_TYPES }]}
++                      open={servicesOpen()}
++                      setOpen={setServicesOpen}
++                      locked={locked()}
++                      onAdd={sv =>
++                        setServices([...services(), sv as ServiceType])
++                      }
++                      onRemove={sv => removeService(sv as ServiceType)}
++                    />
++                    <ChipPicker
++                      pick="items"
++                      label="Type of service"
++                      chosen={serviceItems()}
++                      groups={services().map(sv => ({
++                        head: sv,
++                        items: [...SERVICE_ITEMS[sv]],
++                      }))}
++                      open={itemsOpen()}
++                      setOpen={setItemsOpen}
++                      locked={locked()}
++                      disabledText={
++                        services().length
++                          ? undefined
++                          : 'Choose a service type first'
++                      }
++                      onAdd={i => setServiceItems([...serviceItems(), i])}
++                      onRemove={i =>
++                        setServiceItems(serviceItems().filter(x => x !== i))
++                      }
++                    />
++                  </Show>
 +
 +                  {/* Diagnosis */}
 +                  <div
@@ -4139,10 +4373,10 @@ index 0000000..f38cc9a
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..f829403
+index 0000000..eb7bfaf
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1597 @@
+@@ -0,0 +1,1612 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -5739,6 +5973,21 @@ index 0000000..f829403
 +
 +.list button.addNew:hover {
 +  background: color-mix(in srgb, var(--secondary-main) 26%, var(--bg-white));
++}
++
++/* Type of service: its list is headed by service type. */
++.list p.listHead {
++  padding: var(--space-2) var(--space-3) var(--space-1);
++  font-size: var(--font-size-caption, 0.8125rem);
++  font-weight: var(--weight-semibold);
++  color: var(--text-secondary, #6b7280);
++  background: var(--color-surface-subtle, #f5f6f8);
++  border-block-end: 1px solid var(--color-divider);
++}
++
++.tapBox[aria-disabled='true'] {
++  cursor: default;
++  background: var(--color-surface-subtle, #f5f6f8);
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
