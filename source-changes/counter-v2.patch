@@ -1975,10 +1975,10 @@ index d830ef1..1a5b201 100644
                  Comment mode: click anywhere and type. Enter saves; clicking
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..2f1a132
+index 0000000..bf2489c
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2056 @@
+@@ -0,0 +1,2059 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -3251,6 +3251,9 @@ index 0000000..2f1a132
 +                                onClick={() => {
 +                                  setCare(c);
 +                                  setCareOpen(false);
++                                  // The one hand-on: Service type opens next.
++                                  // Everything after it waits for a tap.
++                                  setServicesOpen(true);
 +                                }}
 +                              >
 +                                {CARE_LABEL[c]}
