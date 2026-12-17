@@ -2430,10 +2430,10 @@ index d830ef1..87d730a 100644
          <Button size="small" onClick={() => props.onSave(text())}>
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..d15b091
+index 0000000..c04b952
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2284 @@
+@@ -0,0 +1,2276 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -3632,7 +3632,6 @@ index 0000000..d15b091
 +                    <table class={styles.table}>
 +                      <thead>
 +                        <tr>
-+                          <th>Patient ID</th>
 +                          <th>First name</th>
 +                          <th>Last name</th>
 +                          <th>Date of birth</th>
@@ -3654,7 +3653,6 @@ index 0000000..d15b091
 +                                }
 +                              }}
 +                            >
-+                              <td class={styles.mono}>{p.code || '—'}</td>
 +                              <td>{p.firstName ?? p.name}</td>
 +                              <td>{p.lastName ?? ''}</td>
 +                              <td>
@@ -3679,7 +3677,6 @@ index 0000000..d15b091
 +                <table class={styles.table}>
 +                  <thead>
 +                    <tr>
-+                      <th>Patient ID</th>
 +                      <th>First name</th>
 +                      <th>Last name</th>
 +                      <th>Date of birth</th>
@@ -3691,7 +3688,7 @@ index 0000000..d15b091
 +                      each={found()}
 +                      fallback={
 +                        <tr>
-+                          <td colSpan={5}>No matching patients.</td>
++                          <td colSpan={4}>No matching patients.</td>
 +                        </tr>
 +                      }
 +                    >
@@ -3701,7 +3698,6 @@ index 0000000..d15b091
 +                          data-active={i() === findActive() || undefined}
 +                          onClick={() => startVisit(p)}
 +                        >
-+                          <td class={styles.mono}>{p.code}</td>
 +                          <td>{p.firstName}</td>
 +                          <td>{p.lastName}</td>
 +                          <td>
@@ -3753,10 +3749,6 @@ index 0000000..d15b091
 +                      <b>{firstLast(p())}</b>
 +                    </div>
 +                    <dl class={styles.details}>
-+                      <div>
-+                        <dt>Patient code</dt>
-+                        <dd class={styles.mono}>{p().code || '—'}</dd>
-+                      </div>
 +                      <div>
 +                        <dt>Age</dt>
 +                        <dd>
