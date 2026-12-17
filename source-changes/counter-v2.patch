@@ -320,21 +320,25 @@ index 1c29d59..dff20d9 100644
              </InsetPanel>
            </FormColumn>
 diff --git a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
-index efd3a64..b98ac60 100644
+index efd3a64..b043f82 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
 +++ b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
-@@ -64,6 +64,10 @@ import {
+@@ -64,6 +64,14 @@ import {
    type DemoPatient,
  } from './patients';
  import styles from './dobSearch.module.css';
 +import {
 +  serviceTypesOn,
 +  setServiceTypesOn,
++  editPlacement,
++  setEditPlacement,
++  EDIT_PLACEMENT_LABEL,
++  type EditPlacement,
 +} from '../hc-dispensing/dispensingData';
  
  /*
   * ═══════════════════════════════════════════════════════════════════════
-@@ -562,6 +566,16 @@ const DispensaryPatientSearchDemo = (props: DispensaryPatientSearchProps) => {
+@@ -562,6 +570,30 @@ const DispensaryPatientSearchDemo = (props: DispensaryPatientSearchProps) => {
              onChange={setCanEditPatients}
            />
          )}
@@ -346,6 +350,20 @@ index efd3a64..b98ac60 100644
 +            label="Service type"
 +            checked={serviceTypesOn()}
 +            onChange={setServiceTypesOn}
++          />
++        )}
++        {settingsGroup(
++          'Dispensed record:',
++          <Select
++            label="Edit button"
++            size="small"
++            width="compact"
++            testId="edit-placement-select"
++            value={editPlacement()}
++            options={(Object.keys(EDIT_PLACEMENT_LABEL) as EditPlacement[]).map(
++              v => ({ value: v, label: EDIT_PLACEMENT_LABEL[v] })
++            )}
++            onValueChange={v => setEditPlacement(v as EditPlacement)}
 +          />
 +        )}
        </Stack>
@@ -634,7 +652,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..9143be3 100644
+index 6f0efc9..34b894b 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,13 @@ export interface Pack {
@@ -1465,7 +1483,7 @@ index 6f0efc9..9143be3 100644
  /*
   * PROTOTYPE PREFERENCES — money (Prototype settings).
   *
-@@ -748,13 +932,50 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
+@@ -748,13 +932,64 @@ export const DEFAULT_ADMIN_FEES: AdminFees = {
    inpatient: 30000,
  };
  
@@ -1508,6 +1526,20 @@ index 6f0efc9..9143be3 100644
 +const [serviceTypesOn, setServiceTypesOn] = createSignal(false);
 +export { serviceTypesOn, setServiceTypesOn };
 +
++/**
++ * louisatest: where Edit sits on a dispensed record — mockups to try on the
++ * tablet, picked in Prototype settings. Users expect it at the bottom.
++ */
++export type EditPlacement = 'top' | 'bottom' | 'row' | 'bar';
++export const EDIT_PLACEMENT_LABEL: Record<EditPlacement, string> = {
++  top: 'Top right (now)',
++  bottom: 'Bottom, full width',
++  row: 'Bottom, with Log',
++  bar: 'In the Dispensed bar',
++};
++const [editPlacement, setEditPlacement] = createSignal<EditPlacement>('bottom');
++export { editPlacement, setEditPlacement };
++
  export interface Visit {
    care: CareType;
 +  services?: ServiceType[];
@@ -1516,7 +1548,7 @@ index 6f0efc9..9143be3 100644
    payment: PaymentType;
    adminFee: number;
  }
-@@ -979,7 +1200,8 @@ export interface DispenseRecord {
+@@ -979,7 +1214,8 @@ export interface DispenseRecord {
  
  /** What one record came to: its medicines plus the visit's admin fee. */
  export const recordTotal = (record: DispenseRecord): number =>
@@ -1526,7 +1558,7 @@ index 6f0efc9..9143be3 100644
  
  /**
   * A prototype clock. Deterministic on purpose — a demo that re-labels itself
-@@ -1120,7 +1342,12 @@ export const dayByPayment = (
+@@ -1120,7 +1356,12 @@ export const dayByPayment = (
                totals[record.visit.payment] + recordTotal(record),
            }
          : totals,
@@ -1540,7 +1572,7 @@ index 6f0efc9..9143be3 100644
    );
  
  /**
-@@ -1139,7 +1366,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1139,7 +1380,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1549,7 +1581,7 @@ index 6f0efc9..9143be3 100644
        ],
      },
      {
-@@ -1181,7 +1408,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1181,7 +1422,7 @@ export const seedRecords = (): DispenseRecord[] => {
        recipient: { kind: 'generic', name: 'Noy' },
        source: 'clinic',
        via: 'counter',
@@ -1558,7 +1590,7 @@ index 6f0efc9..9143be3 100644
        lines: [
          { medicineId: 'ibu', amounts: [20] },
          { medicineId: 'ors', amounts: [5] },
-@@ -1195,10 +1422,10 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1195,10 +1436,10 @@ export const seedRecords = (): DispenseRecord[] => {
        via: 'counter',
        visit: {
          care: 'outpatient',
@@ -1572,7 +1604,7 @@ index 6f0efc9..9143be3 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1457,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1471,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1581,7 +1613,7 @@ index 6f0efc9..9143be3 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1469,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1483,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1590,7 +1622,7 @@ index 6f0efc9..9143be3 100644
      })),
    ];
  };
-@@ -1294,11 +1521,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1535,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1674,7 +1706,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..0e91405 100644
+index 06cb8b8..2db70e0 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1804,7 +1836,16 @@ index 06cb8b8..0e91405 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -668,10 +705,11 @@ export const EXACT: Record<string, string> = {
+@@ -665,13 +702,20 @@ export const EXACT: Record<string, string> = {
+   'Skin and eyes': 'ຜິວໜັງ ແລະ ຕາ',
+   'Vitamins and iron': 'ວິຕາມິນ ແລະ ທາດເຫຼັກ',
+   Vaccines: 'ວັກຊີນ',
++  'Dispensed record:': 'ລາຍການທີ່ຈ່າຍແລ້ວ:',
++  'Edit button': 'ປຸ່ມແກ້ໄຂ',
++  'Top right (now)': 'ເທິງຂວາ (ປັດຈຸບັນ)',
++  'Bottom, full width': 'ລຸ່ມສຸດ, ເຕັມຄວາມກວ້າງ',
++  'Bottom, with Log': 'ລຸ່ມສຸດ, ພ້ອມປະຫວັດ',
++  'In the Dispensed bar': 'ໃນແຖບຈ່າຍແລ້ວ',
  
    // ─── Payment ──────────────────────────────────────────────────────────
    Cash: 'ເງິນສົດ',
@@ -1820,7 +1861,7 @@ index 06cb8b8..0e91405 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +721,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +727,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -1830,7 +1871,7 @@ index 06cb8b8..0e91405 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +748,85 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +754,85 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -1917,7 +1958,7 @@ index 06cb8b8..0e91405 100644
  };
  
  /**
-@@ -719,6 +834,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +840,14 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -1932,7 +1973,7 @@ index 06cb8b8..0e91405 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +849,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +855,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -1944,7 +1985,7 @@ index 06cb8b8..0e91405 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +886,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +892,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -1971,7 +2012,7 @@ index 06cb8b8..0e91405 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +926,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +932,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -2031,7 +2072,7 @@ index 06cb8b8..0e91405 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +1008,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +1014,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -2060,7 +2101,7 @@ index 06cb8b8..0e91405 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +1036,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1042,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -2123,7 +2164,7 @@ index 06cb8b8..0e91405 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1111,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1117,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -2358,10 +2399,10 @@ index d830ef1..87d730a 100644
          <Button size="small" onClick={() => props.onSave(text())}>
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..af0250a
+index 0000000..6628893
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2198 @@
+@@ -0,0 +1,2244 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2433,6 +2474,7 @@ index 0000000..af0250a
 +  SERVICE_ITEMS,
 +  SERVICE_TYPES,
 +  serviceTypesOn,
++  editPlacement,
 +  type ServiceType,
 +  units,
 +  createClinicClock,
@@ -3420,13 +3462,15 @@ index 0000000..af0250a
 +          <Breadcrumb crumbs={crumbs()} />
 +          <Show when={screen() === 'visit' && editing()}>
 +            <HeaderButtons>
-+              <Button
-+                variant="secondary"
-+                icon={<ClockIcon />}
-+                onClick={() => setLogOpen(true)}
-+              >
-+                Log
-+              </Button>
++              <Show when={!(locked() && editPlacement() === 'row')}>
++                <Button
++                  variant="secondary"
++                  icon={<ClockIcon />}
++                  onClick={() => setLogOpen(true)}
++                >
++                  Log
++                </Button>
++              </Show>
 +              <Show
 +                when={locked()}
 +                fallback={
@@ -3439,9 +3483,11 @@ index 0000000..af0250a
 +                  </Button>
 +                }
 +              >
-+                <Button icon={<EditIcon />} onClick={() => setLocked(false)}>
-+                  Edit
-+                </Button>
++                <Show when={editPlacement() === 'top'}>
++                  <Button icon={<EditIcon />} onClick={() => setLocked(false)}>
++                    Edit
++                  </Button>
++                </Show>
 +              </Show>
 +            </HeaderButtons>
 +          </Show>
@@ -4101,6 +4147,21 @@ index 0000000..af0250a
 +                  <span>{locked() ? 'Dispensed' : 'To dispense'}</span>
 +                  {cart().length ? ` (${cart().length})` : ''}
 +                </b>
++                <Show when={locked() && editPlacement() === 'bar'}>
++                  {/* A span, not a button: it sits inside the bar's button. */}
++                  <span
++                    role="button"
++                    tabIndex={0}
++                    class={styles.barEdit}
++                    onClick={e => {
++                      e.stopPropagation();
++                      setLocked(false);
++                    }}
++                  >
++                    <EditIcon />
++                    Edit
++                  </span>
++                </Show>
 +                <span class={styles.cartBarTotal}>
 +                  {formatMoney(total())}
 +                </span>
@@ -4186,6 +4247,32 @@ index 0000000..af0250a
 +                  <span>Total</span>
 +                  <span>{formatMoney(total())}</span>
 +                </div>
++                <Show
++                  when={
++                    locked() &&
++                    (editPlacement() === 'bottom' || editPlacement() === 'row')
++                  }
++                >
++                  <div class={styles.lockedActions}>
++                    <Show when={editPlacement() === 'row'}>
++                      <Button
++                        variant="secondary"
++                        class={styles.lockedLog}
++                        icon={<ClockIcon />}
++                        onClick={() => setLogOpen(true)}
++                      >
++                        Log
++                      </Button>
++                    </Show>
++                    <Button
++                      class={styles.dispense}
++                      icon={<EditIcon />}
++                      onClick={() => setLocked(false)}
++                    >
++                      Edit
++                    </Button>
++                  </div>
++                </Show>
 +                <div class={styles.cartActions} hidden={locked()}>
 +                  <Button
 +                    class={styles.dispense}
@@ -4562,10 +4649,10 @@ index 0000000..af0250a
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..bfb31d8
+index 0000000..cccc8eb
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1660 @@
+@@ -0,0 +1,1693 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -6225,6 +6312,39 @@ index 0000000..bfb31d8
 +  .visit:has(.visitCol input:focus) .cartTop {
 +    cursor: pointer;
 +  }
++}
++
++/* louisatest: Edit at the bottom of a dispensed record (Prototype settings). */
++.lockedActions {
++  display: flex;
++  gap: var(--space-2);
++  margin-block-start: var(--space-2);
++  padding-block-end: var(--space-3);
++}
++
++.lockedActions > .lockedLog {
++  flex: 0 0 auto;
++  min-block-size: 3rem;
++  padding-inline: var(--space-4);
++}
++
++.barEdit {
++  display: inline-flex;
++  align-items: center;
++  gap: var(--space-1);
++  margin-inline-start: auto;
++  margin-inline-end: var(--space-2);
++  padding: var(--space-1) var(--space-3);
++  border-radius: 999px;
++  background: var(--bg-white);
++  color: var(--text-body);
++  font-weight: var(--weight-semibold);
++  cursor: pointer;
++}
++
++.barEdit svg {
++  inline-size: 1rem;
++  block-size: 1rem;
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
