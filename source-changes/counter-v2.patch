@@ -2072,7 +2072,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..3d43355 100644
+index 06cb8b8..21830f6 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -2202,13 +2202,14 @@ index 06cb8b8..3d43355 100644
    '1 difference still needs a reason.': 'ຍັງມີ 1 ຄວາມແຕກຕ່າງທີ່ຕ້ອງການເຫດຜົນ.',
    'still to count.': 'ຍັງຕ້ອງນັບ.',
    'None left.': 'ບໍ່ເຫຼືອ.',
-@@ -665,13 +702,23 @@ export const EXACT: Record<string, string> = {
+@@ -665,13 +702,24 @@ export const EXACT: Record<string, string> = {
    'Skin and eyes': 'ຜິວໜັງ ແລະ ຕາ',
    'Vitamins and iron': 'ວິຕາມິນ ແລະ ທາດເຫຼັກ',
    Vaccines: 'ວັກຊີນ',
 +  'Delete record': 'ລຶບລາຍການ',
 +  'Delete record?': 'ລຶບລາຍການນີ້ບໍ?',
-+  "This record will be removed from the dispensing list. This can't be undone.": 'ລາຍການນີ້ຈະຖືກລຶບອອກຈາກລາຍການຈ່າຍຢາ. ບໍ່ສາມາດຍົກເລີກໄດ້.',
++  "This record will be removed from the dispensing list. This can't be undone.":
++    'ລາຍການນີ້ຈະຖືກລຶບອອກຈາກລາຍການຈ່າຍຢາ. ບໍ່ສາມາດຍົກເລີກໄດ້.',
 +  'Dispensed record:': 'ລາຍການທີ່ຈ່າຍແລ້ວ:',
 +  'Edit button': 'ປຸ່ມແກ້ໄຂ',
 +  'Top right (now)': 'ເທິງຂວາ (ປັດຈຸບັນ)',
@@ -2230,7 +2231,7 @@ index 06cb8b8..3d43355 100644
  
    // ─── Stock to fix (outreach differences) ──────────────────────────────
    'Given out but not recorded': 'ຢາຍໃຫ້ແລ້ວ ແຕ່ບໍ່ໄດ້ບັນທຶກ',
-@@ -683,8 +730,7 @@ export const EXACT: Record<string, string> = {
+@@ -683,8 +731,7 @@ export const EXACT: Record<string, string> = {
    'Lost or missing': 'ເສຍ ຫຼື ຫາຍ',
    'Brought back by a patient': 'ຄົນເຈັບເອົາມາຄືນ',
    'Returned to the clinic shelf': 'ສົ່ງຄືນຊັ້ນຂອງສຸກສາລາ',
@@ -2240,7 +2241,7 @@ index 06cb8b8..3d43355 100644
    'Cancels the dispense and returns the stock':
      'ຍົກເລີກການຈ່າຍຢາ ແລະ ສົ່ງສະຕ໋ອກຄືນ',
    'The bag was mis-counted on the way out': 'ນັບກະເປົ໋າຜິດຕອນອອກໄປ',
-@@ -711,7 +757,86 @@ export const EXACT: Record<string, string> = {
+@@ -711,7 +758,92 @@ export const EXACT: Record<string, string> = {
    'Chosen:': 'ເລືອກແລ້ວ:',
    'Choose how this visit is paid': 'ເລືອກວິທີຈ່າຍເງິນສຳລັບການມາກວດນີ້',
    'Choose or type a diagnosis': 'ເລືອກ ຫຼື ພິມການວິນິດໄສ',
@@ -2293,6 +2294,12 @@ index 06cb8b8..3d43355 100644
 +  'Admin fee, outpatient': 'ຄ່າບໍລິການ, ຄົນເຈັບນອກ',
 +  'Choose Paid by and diagnosis': 'ເລືອກ ຈ່າຍໂດຍ ແລະ ການວິນິດໄສ',
 +  'Choose diagnosis': 'ເລືອກການວິນິດໄສ',
++  'Choose Patient type': 'ເລືອກ ປະເພດຄົນເຈັບ',
++  'Choose patient type': 'ເລືອກ ປະເພດຄົນເຈັບ',
++  'Choose patient type and Paid by': 'ເລືອກ ປະເພດຄົນເຈັບ ແລະ ຈ່າຍໂດຍ',
++  'Choose patient type and diagnosis': 'ເລືອກ ປະເພດຄົນເຈັບ ແລະ ການວິນິດໄສ',
++  'Choose patient type, Paid by and diagnosis':
++    'ເລືອກ ປະເພດຄົນເຈັບ, ຈ່າຍໂດຍ ແລະ ການວິນິດໄສ',
 +  'Next patient →': 'ຄົນເຈັບຄົນຕໍ່ໄປ →',
 +  'Stock on hand': 'ສະຕ໋ອກທີ່ມີ',
 +  'How many?': 'ຈຳນວນເທົ່າໃດ?',
@@ -2328,7 +2335,7 @@ index 06cb8b8..3d43355 100644
  };
  
  /**
-@@ -719,6 +844,20 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +851,20 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
@@ -2349,7 +2356,7 @@ index 06cb8b8..3d43355 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +865,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +872,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -2361,7 +2368,7 @@ index 06cb8b8..3d43355 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +902,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +909,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -2388,7 +2395,7 @@ index 06cb8b8..3d43355 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +942,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +949,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -2448,7 +2455,7 @@ index 06cb8b8..3d43355 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +1024,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +1031,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -2477,7 +2484,7 @@ index 06cb8b8..3d43355 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +1052,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1059,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -2540,7 +2547,7 @@ index 06cb8b8..3d43355 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1127,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1134,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -2854,23 +2861,23 @@ index 0f8949f..84e318e 100644
  
  For a health centre where most visits are walk-ins whose names aren't recorded. Each store that uses it has one unnamed patient, and a visit for nobody in particular is dispensed to it, so the stock still leaves as a dispensing record without registering anyone.
 diff --git a/spec/prescriptions/ui-surface.md b/spec/prescriptions/ui-surface.md
-index 228f5bc..7c1f303 100644
+index 228f5bc..232eed1 100644
 --- a/spec/prescriptions/ui-surface.md
 +++ b/spec/prescriptions/ui-surface.md
 @@ -231,6 +231,7 @@ On success the dialog closes and the new clinician is **selected in the lookup i
  - **Who it's for:** step 1 and a [patient field](../patients/ui-surface.md#s4--patient-picker-reusable), on the header's main row beside the breadcrumb — the first thing on the screen, because nothing can be added until it is answered. It opens the patient search, where **New patient** creates someone as on [S2](#s2--create-dispensing-record-create-flow), and the one created is chosen. Unlike a record's patient it can be cleared: a **clear** button (`common.clear`) at the box's end, while someone is chosen and the visit isn't locked, since nothing is saved until Dispense.
  - **The unnamed patient** ([rules › the unnamed patient](./rules.md#the-unnamed-patient)), in a store that uses it: before anyone is chosen, an **Unnamed patient** button (`label.unnamed-patient`, a secondary [labelled action button](../ui-standards/components.md#buttons--status) with the user icon) sits before the patient field in step 1, and the field's placeholder reads `placeholder.or-choose-a-patient`, its hidden label `label.choose-a-patient-or-unnamed`. Once the unnamed patient is chosen, the button and the field give way to `label.unnamed-patient` in bold, in a tinted box with a dashed edge, so it doesn't read as a registered patient, and a **Change** button (`label.change`, ghost), which chooses nobody and brings the button and field back. Both are disabled while Dispense saves. No facts show beside it. The list's head reads **For: Unnamed patient**. Once its visit is dispensed, the success notice reads `messages.dispensed-at` (the time, as hours and minutes) in place of `messages.dispensed-to`.
  - **The chosen patient:** once a registered patient is chosen, [who they are](./rules.md#who-its-for-and-the-list) shows beside their name in the picker: their **code**, their **date of birth** with the [age](../patients/rules.md#what-a-patient-is) it gives in brackets, and their **gender** ([S5 labels](../patients/ui-surface.md#s5--gender-labels)), in that order, separated by `·`. A fact the record doesn't carry is left out, not shown as a dash. The facts keep together: where the row can't hold them beside the picker they move under it as one line, and where even that is too narrow they wrap between facts, never ending or starting a line with a separator.
-+- **Service type** ([rules › service type](./rules.md#service-type)): two fields on every visit, **Service type** (`label.service-type`) then **Type of service** (`label.type-of-service`), neither marked required. Each is a tap-to-choose box: a press opens its list, a press on a choice adds it as a chip in the box, and a chip's ✕ removes it. Nothing is typed. Type of service lists its choices under a heading for each chosen service type; with none chosen its box is disabled and reads `messages.choose-service-type-first`. Choosing the patient type opens Service type's list next. On a dispensed record, both show read-only in the visit's summary, a dash where none was chosen; the printed receipt doesn't show them. On a touch screen each chip is at least 44px tall ([accessibility › touch targets](../ui-standards/accessibility.md#touch-targets)).
++- **Service type** ([rules › service type](./rules.md#service-type)): two fields on every visit, **Service type** (`label.service-type`) then **Type of service** (`label.type-of-service`), neither marked required. Each is a tap-to-choose box: a press opens its list, a press on a choice adds it as a chip in the box, and a chip's ✕ removes it. Nothing is typed. Type of service lists its choices under a heading for each chosen service type; with none chosen its box is disabled and reads `messages.choose-service-type-first`. Neither list opens by itself: each opens only when tapped, and both start with nothing chosen. On a dispensed record, both show read-only in the visit's summary, a dash where none was chosen; the printed receipt doesn't show them. On a touch screen each chip is at least 44px tall ([accessibility › touch targets](../ui-standards/accessibility.md#touch-targets)).
  - **The list:** step 3, a panel of its own. Its head is a band: the step's heading, a count of the medicines on the list beside it (`label.medicine-count`, pluralised; once something is on it), and **For: ‹patient›** (`label.for-patient`) under them, or `label.for-not-chosen-yet` before anyone is chosen. The lines sit under the column headings **Item** (`label.item`) · **Qty** (`label.qty`) · **Price** (`label.price`), one line per medicine: its name with its unit on a smaller line beneath · its amount, a [number input](../ui-standards/components.md#inputs) (`label.amount-of` as its accessible name) · the line's price, end-aligned · a remove [icon-only button](../ui-standards/components.md#buttons--status) (`label.remove-item`). Under a line whose typed amount stopped at what's available, `messages.only-units-in-stock` (the medicine's stock and the unit as set up — never pluralised), in small warning-toned text across the line's width, until its amount changes again. The panel's foot stays at its bottom edge: **Total** (`label.total`) and the sum of the lines' prices in large type, once something is on the list; then the panel's actions, **Clear** (`common.clear`, a ghost [labelled action button](../ui-standards/components.md#buttons--status)), shown only once something is on the list. With nothing added, `messages.no-medicines-added`, centred in the panel in place of the lines.
  - **Dispense:** **Dispense** (`button.dispense`, a primary [labelled action button](../ui-standards/components.md#buttons--status) with the check icon) in the list's foot beside **Clear**, last in the row; disabled while the list is empty or nobody is chosen, and busy while it saves. While it saves, the cards' buttons, the search, the patient picker, each line's amount field and remove button, and **Clear** are disabled. **Clear** pressed after a save whose reply was lost is busy while it looks for that save, and meanwhile the same controls and **Dispense** are disabled. A failure that isn't about stock shows as an error [inline notice](#s7--error-surfaces) in the list, never a toast: `error.dispense-failed` when the server refused the save, or `error.dispense-unconfirmed` when its reply never came and the screen's look straight after didn't find the visit saved (one it finds saved shows as dispensed). Neither raises the app's error dialog. After `error.dispense-unconfirmed` the same controls stay disabled, and only **Dispense** is offered, until Dispense finds out whether the visit was saved.
  - **Stock that went down by Dispense** ([rules › dispensing the visit](./rules.md#dispensing-the-visit)): no dialog. Directly under each short line, across the line's width, a warning block with a warning-coloured edge: `messages.stock-went-down` in bold, then `messages.stock-now-shows` (the stock found and the unit as set up — never pluralised) or, with none, `messages.stock-now-shows-none`. Under them one secondary [labelled action button](../ui-standards/components.md#buttons--status): **Give ‹N› instead** (`button.give-instead`, the stock found), or **Remove** (`label.remove`) with none left. Both are disabled while Dispense saves. Above Dispense, in the list's notice place, a warning [inline notice](#s7--error-surfaces): `messages.not-dispensed-short`, naming every short medicine as a list in the user's language. It shows while a line is short and Dispense isn't saving. On a phone it shows above the bar like the list's other notices, so staff see it with the sheet closed; the warnings themselves are on the lines in the sheet.
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..9642d41
+index 0000000..47ae616
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2289 @@
+@@ -0,0 +1,2310 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -3366,7 +3373,9 @@ index 0000000..9642d41
 +  // ─── The visit ──────────────────────────────────────────────────────────
 +  const [patient, setPatient] = createSignal<CounterPatient | null>(null);
 +  const [payment, setPayment] = createSignal<PaymentType | null>(null);
-+  const [care, setCare] = createSignal<CareType>('outpatient');
++  /* Nothing is chosen for staff: Patient type starts blank, like Paid by. */
++  const [care, setCare] = createSignal<CareType | null>(null);
++  const [careError, setCareError] = createSignal(false);
 +  /* Patient type is a drop-down; on a new visit it opens straight away. */
 +  const [careOpen, setCareOpen] = createSignal(false);
 +  const [services, setServices] = createSignal<ServiceType[]>([]);
@@ -3411,12 +3420,13 @@ index 0000000..9642d41
 +  const startVisit = (p: CounterPatient | null) => {
 +    setPatient(p);
 +    setPayment(null);
-+    setCare('outpatient');
++    setCare(null);
++    setCareError(false);
 +    setServices([]);
 +    setServicesOpen(false);
 +    setServiceItems([]);
 +    setItemsOpen(false);
-+    setCareOpen(true);
++    setCareOpen(false);
 +    setDiagnoses([]);
 +    setCart([]);
 +    setAddingTo(null);
@@ -3574,7 +3584,9 @@ index 0000000..9642d41
 +  // ─── Totals and Dispense ────────────────────────────────────────────────
 +  const lineCost = (l: CartLine) => l.qty * price(l.medicine.unitCost);
 +  const fee = () =>
-+    addingTo() || !cart().length ? 0 : price(serviceFeeFor(care(), payment()));
++    addingTo() || !cart().length || !care()
++      ? 0
++      : price(serviceFeeFor(care()!, payment()));
 +  /* National Health Insurance, Civil Servant and Poverty Group pay nothing
 +     for the medicines: their cost shows, then comes off. */
 +  const medicinesCost = () => cart().reduce((n, l) => n + lineCost(l), 0);
@@ -3591,14 +3603,21 @@ index 0000000..9642d41
 +        : 'Outpatient visit fee';
 +  const total = () => medicinesCost() - covered() + fee();
 +  const missing = () =>
-+    [!payment() && 'Paid by', !diagnoses().length && 'diagnosis'].filter(
-+      Boolean
-+    ) as string[];
++    [
++      !care() && 'patient type',
++      !payment() && 'Paid by',
++      !diagnoses().length && 'diagnosis',
++    ].filter(Boolean) as string[];
++  /* "patient type, Paid by and diagnosis" */
++  const listed = (xs: string[]) =>
++    xs.length < 2
++      ? xs.join('')
++      : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 +  /* What is still missing shows on the button in orange from the start, so
 +     it hints what to fill in next. */
 +  const dispenseLabel = () =>
 +    missing().length
-+      ? `Choose ${missing().join(' and ')}`
++      ? `Choose ${listed(missing())}`
 +      : editing()
 +        ? 'Save changes'
 +        : 'Dispense';
@@ -3618,9 +3637,9 @@ index 0000000..9642d41
 +
 +  const dispense = () => {
 +    if (missing().length) {
++      setCareError(!care());
 +      setPayError(!payment());
 +      setDxError(!diagnoses().length);
-+      if (payment()) dxInput?.focus();
 +      return;
 +    }
 +    if (!cart().length) return;
@@ -3652,7 +3671,7 @@ index 0000000..9642d41
 +        out.push({
 +          label: 'Patient type',
 +          from: CARE_LABEL[oldCare],
-+          to: CARE_LABEL[care()],
++          to: CARE_LABEL[care()!],
 +        });
 +      if (old.visit?.payment !== payment())
 +        out.push({
@@ -3687,11 +3706,11 @@ index 0000000..9642d41
 +      return out;
 +    };
 +    const visit = {
-+      care: care(),
++      care: care()!,
 +      services: services(),
 +      serviceItems: serviceItems(),
 +      payment: payment()!,
-+      adminFee: serviceFeeFor(care(), payment()),
++      adminFee: serviceFeeFor(care()!, payment()),
 +    };
 +    if (added) {
 +      record = { ...added, lines: [...added.lines, ...lines] };
@@ -3754,7 +3773,7 @@ index 0000000..9642d41
 +      number: numberOf(record),
 +      kind: added ? 'added' : edited ? 'edited' : 'new',
 +      record,
-+      care: care(),
++      care: care()!,
 +      at: localisedDateTime(new Date()),
 +      who: p ? firstLast(p) : 'Unnamed patient',
 +      code: p?.code,
@@ -4264,7 +4283,7 @@ index 0000000..9642d41
 +                    </header>
 +                    <div class={styles.summaryGrid}>
 +                      <LabelledValue label="Patient type" variant="field">
-+                        {CARE_LABEL[care()]}
++                        {care() ? CARE_LABEL[care()!] : '—'}
 +                      </LabelledValue>
 +                      <LabelledValue label="Service type" variant="field">
 +                        {services().join(', ') || '—'}
@@ -4288,8 +4307,12 @@ index 0000000..9642d41
 +              >
 +                <div class={styles.form}>
 +                  {/* Patient type: sets the admin fee. A drop-down that
-+                      opens by itself on a new visit. */}
-+                  <div class={styles.field} data-pick="care">
++                      starts blank and opens only when tapped. */}
++                  <div
++                    class={styles.field}
++                    data-pick="care"
++                    data-needed={careError() || undefined}
++                  >
 +                    <span class={styles.label}>
 +                      Patient type <span class={styles.req}>*</span>
 +                    </span>
@@ -4303,7 +4326,9 @@ index 0000000..9642d41
 +                        disabled={locked()}
 +                        onClick={() => setCareOpen(!careOpen())}
 +                      >
-+                        <span>{CARE_LABEL[care()]}</span>
++                        <span class={care() ? undefined : styles.placeholder}>
++                          {care() ? CARE_LABEL[care()!] : 'Tap to choose…'}
++                        </span>
 +                        <ChevronDownIcon />
 +                      </button>
 +                      <Show when={careOpen() && !locked()}>
@@ -4316,10 +4341,8 @@ index 0000000..9642d41
 +                                data-active={care() === c || undefined}
 +                                onClick={() => {
 +                                  setCare(c);
++                                  setCareError(false);
 +                                  setCareOpen(false);
-+                                  // The one hand-on: Service type opens next.
-+                                  // Everything after it waits for a tap.
-+                                  setServicesOpen(true);
 +                                }}
 +                              >
 +                                {CARE_LABEL[c]}
@@ -4329,6 +4352,9 @@ index 0000000..9642d41
 +                        </div>
 +                      </Show>
 +                    </div>
++                    <Show when={careError()}>
++                      <span class={styles.error}>Choose Patient type</span>
++                    </Show>
 +                  </div>
 +
 +                  {/* Service type, then Type of service: set lists, chips
@@ -4404,7 +4430,7 @@ index 0000000..9642d41
 +                              : 'Type or tap to choose…'
 +                          }
 +                          value={dxText()}
-+                          onFocus={e => {
++                          onClick={e => {
 +                            setDxOpen(true);
 +                            keepInView(e.currentTarget);
 +                          }}
@@ -4530,7 +4556,7 @@ index 0000000..9642d41
 +                    autocomplete="off"
 +                    placeholder="Type a medicine…"
 +                    value={medText()}
-+                    onFocus={e => {
++                    onClick={e => {
 +                      setMedOpen(true);
 +                      keepInView(e.currentTarget);
 +                    }}
@@ -4711,7 +4737,9 @@ index 0000000..9642d41
 +                  </For>
 +                  <Show when={covered()}>
 +                    <div class={styles.line}>
-+                      <span class={styles.muted}>Medicines not charged</span>
++                      <span class={styles.muted}>
++                        {PAYMENT_LABEL[payment()!]}
++                      </span>
 +                      <span />
 +                      <span />
 +                      <span>{formatMoney(-covered())}</span>
@@ -4720,7 +4748,7 @@ index 0000000..9642d41
 +                  </Show>
 +                  <Show when={fee()}>
 +                    <div class={styles.line}>
-+                      <span class={styles.muted}>{CARE_LABEL[care()]}</span>
++                      <span class={styles.muted}>{CARE_LABEL[care()!]}</span>
 +                      <span />
 +                      <span />
 +                      <span>{formatMoney(fee())}</span>
@@ -4897,7 +4925,7 @@ index 0000000..9642d41
 +                  </tr>
 +                  <Show when={r().covered}>
 +                    <tr class={styles.receiptSub}>
-+                      <td>Medicines not charged</td>
++                      <td>{PAYMENT_LABEL[r().payment]}</td>
 +                      <td />
 +                      <td class={styles.unitCol} />
 +                      <td>{formatMoney(-r().covered)}</td>
@@ -5162,10 +5190,10 @@ index 0000000..9642d41
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..723ae93
+index 0000000..07deda2
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1752 @@
+@@ -0,0 +1,1753 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -5585,7 +5613,8 @@ index 0000000..723ae93
 +}
 +
 +.field[data-needed] .seg,
-+.field[data-needed] .dxBox {
++.field[data-needed] .dxBox,
++.field[data-needed] .pickBox {
 +  box-shadow: 0 0 0 2px var(--warning-main);
 +}
 +
