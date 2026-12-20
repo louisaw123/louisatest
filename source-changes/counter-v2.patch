@@ -151,7 +151,7 @@ index 028eb09..3956f0e 100644
  export const DEMO_IDENTITY = {
    storeName: 'Kanyama Health Centre',
 diff --git a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
-index 1c29d59..dff20d9 100644
+index 1c29d59..d8030e6 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
 +++ b/frontend/src/prototypes/dispensary-patient-search/CreatePatientDialog.tsx
 @@ -32,6 +32,7 @@ import { Text } from '../../ui/elements/typography/Text';
@@ -172,7 +172,22 @@ index 1c29d59..dff20d9 100644
    type DemoPatient,
    type SearchCriteria,
  } from './patients';
-@@ -164,6 +168,12 @@ export interface CreatePatientDialogProps {
+@@ -64,7 +68,13 @@ import { dobToIso } from './dobSearch';
+ import styles from './createPatient.module.css';
+ import type { OtherSites } from './patientSearch';
+ import { todayCalendarDate } from '../../intl/calendarDate';
+-import { ageFromDob, dobFromAge } from '../../domain/patient/age';
++import {
++  ageFromDob,
++  ageMonthsAndDays,
++  dobFromAge,
++} from '../../domain/patient/age';
++import { LabelledValue } from '../../ui/elements/typography/LabelledValue';
++import { patientCodeShown } from '../hc-dispensing/dispensingData';
+ 
+ /*
+  * ═══════════════════════════════════════════════════════════════════════
+@@ -164,6 +174,12 @@ export interface CreatePatientDialogProps {
     * used, and so where the caller lands the user.
     */
    onCreated: (patient: DemoPatient, startDispensing: boolean) => void;
@@ -185,7 +200,28 @@ index 1c29d59..dff20d9 100644
  }
  
  /*
-@@ -241,6 +251,9 @@ export const CreatePatientDialog: Component<
+@@ -190,7 +206,8 @@ const DuplicateRow = (props: {
+     <Stack gap="sm">
+       <HStack gap="md" align="center" wrap>
+         <span>
+-          {p().code} · {p().name}
++          {patientCodeShown() ? `${p().code} · ` : ''}
++          {p().name}
+           {p().dateOfBirth ? ` · ${localisedDate(p().dateOfBirth!)}` : ''}
+           {p().isDeceased ? ` · ${t('label.deceased')}` : ''}
+         </span>
+@@ -216,7 +233,9 @@ const DuplicateRow = (props: {
+       </HStack>
+       <Show when={open()}>
+         <dl class={styles.duplicateDetails} data-testid="duplicate-details">
+-          {row(t('label.code'), p().code)}
++          <Show when={patientCodeShown()}>
++            {row(t('label.code'), p().code)}
++          </Show>
+           {row('National ID', p().code2)}
+           {row(
+             t('label.date-of-birth'),
+@@ -241,6 +260,9 @@ export const CreatePatientDialog: Component<
    CreatePatientDialogProps
  > = props => {
    const [draft, setDraft] = createStore<PatientDraft>(emptyDraft());
@@ -195,7 +231,7 @@ index 1c29d59..dff20d9 100644
    const [saving, setSaving] = createSignal(false);
    const [otherSites, setOtherSites] = createSignal<OtherSites>({
      status: 'idle',
-@@ -254,7 +267,15 @@ export const CreatePatientDialog: Component<
+@@ -254,7 +276,15 @@ export const CreatePatientDialog: Component<
     * the prototype's open questions).
     */
    const validation = createFormValidation(() =>
@@ -212,7 +248,7 @@ index 1c29d59..dff20d9 100644
    );
  
    /*
-@@ -265,6 +286,30 @@ export const CreatePatientDialog: Component<
+@@ -265,6 +295,30 @@ export const CreatePatientDialog: Component<
     */
    createEffect(() => {
      if (!props.open) return;
@@ -243,7 +279,21 @@ index 1c29d59..dff20d9 100644
      setDraft({
        ...emptyDraft(),
        // Filled in on open, still editable: no Generate press needed, and a
-@@ -320,6 +365,7 @@ export const CreatePatientDialog: Component<
+@@ -300,6 +354,13 @@ export const CreatePatientDialog: Component<
+   ) => setDraft(key, value);
+ 
+   const age = () => ageFromDob(draft.dateOfBirth);
++  // Under a year old the age reads as months and days ("17 days", "6 months,
++  // 9 days") and can't be typed, as in the real app's PatientControls. Not
++  // while a typed age is the source of the date: swapping the box out from
++  // under an entry of 0 would take the focus with it.
++  const [ageTyped, setAgeTyped] = createSignal(false);
++  const monthsAndDays = () =>
++    ageTyped() ? undefined : ageMonthsAndDays(draft.dateOfBirth);
+   const otherSiteRows = () => {
+     const state = otherSites();
+     return state.status === 'done' ? state.rows : [];
+@@ -320,6 +381,7 @@ export const CreatePatientDialog: Component<
    const [duplicates, setDuplicates] = createSignal<DemoPatient[]>();
    const [otherYear, setOtherYear] = createSignal<DemoPatient[]>([]);
    const checkDuplicates = () => {
@@ -251,7 +301,7 @@ index 1c29d59..dff20d9 100644
      const names = {
        firstName: draft.firstName,
        lastName: draft.lastName,
-@@ -394,23 +440,28 @@ export const CreatePatientDialog: Component<
+@@ -394,23 +456,28 @@ export const CreatePatientDialog: Component<
      setSaving(false);
      props.onCreated(
        {
@@ -282,7 +332,7 @@ index 1c29d59..dff20d9 100644
    const genderOptions = () =>
      DEMO_GENDERS.map((value: Gender) => ({ value, label: genderLabel(value) }));
  
-@@ -418,8 +469,8 @@ export const CreatePatientDialog: Component<
+@@ -418,8 +485,8 @@ export const CreatePatientDialog: Component<
      <Dialog
        open={props.open}
        onClose={props.onClose}
@@ -293,7 +343,7 @@ index 1c29d59..dff20d9 100644
        testId="create-patient-dialog"
        {...(props.matchPicker
          ? { size: 'large' as const, widthRem: 78 }
-@@ -455,7 +506,7 @@ export const CreatePatientDialog: Component<
+@@ -455,7 +522,7 @@ export const CreatePatientDialog: Component<
            {/* A deceased patient is saved, never dispensed to — so from
                dispensing, ticking Deceased turns the confirm into Save. */}
            <Show
@@ -302,7 +352,100 @@ index 1c29d59..dff20d9 100644
              fallback={
                <Button
                  icon={<SaveIcon />}
-@@ -619,6 +670,16 @@ export const CreatePatientDialog: Component<
+@@ -522,23 +589,25 @@ export const CreatePatientDialog: Component<
+                     data-testid="input-code2"
+                     onInput={e => setField('code2', e.currentTarget.value)}
+                   />
+-                  <FormRow>
+-                    <TextField
+-                      label={t('label.code')}
+-                      required
+-                      error={validation.errorFor('code')}
+-                      value={draft.code}
+-                      disabled={saving()}
+-                      data-testid="input-code"
+-                      onInput={e => setField('code', e.currentTarget.value)}
+-                    />
+-                    <Button
+-                      variant="secondary"
+-                      onClick={() => setField('code', nextPatientCode())}
+-                    >
+-                      {t('label.generate')}
+-                    </Button>
+-                  </FormRow>
++                  <Show when={patientCodeShown()}>
++                    <FormRow>
++                      <TextField
++                        label={t('label.code')}
++                        required
++                        error={validation.errorFor('code')}
++                        value={draft.code}
++                        disabled={saving()}
++                        data-testid="input-code"
++                        onInput={e => setField('code', e.currentTarget.value)}
++                      />
++                      <Button
++                        variant="secondary"
++                        onClick={() => setField('code', nextPatientCode())}
++                      >
++                        {t('label.generate')}
++                      </Button>
++                    </FormRow>
++                  </Show>
+                 </FormRow>
+               </FormSection>
+             </InsetPanel>
+@@ -578,6 +647,7 @@ export const CreatePatientDialog: Component<
+                     disabled={saving()}
+                     testId="input-dateOfBirth"
+                     onChange={value => {
++                      setAgeTyped(false);
+                       setField('dateOfBirth', value);
+                       checkDuplicates();
+                     }}
+@@ -588,18 +658,30 @@ export const CreatePatientDialog: Component<
+                   {/* Checked on leaving the field: Age reports every
+                       keystroke, and a check per digit is no use. */}
+                   <span class={styles.ageSlot} onFocusOut={checkDuplicates}>
+-                    <NumberField
+-                      label={t('label.age')}
+-                      max={150}
+-                      value={age()}
+-                      disabled={saving()}
+-                      onChange={value =>
+-                        setField(
+-                          'dateOfBirth',
+-                          value === undefined ? null : dobFromAge(value)
+-                        )
++                    <Show
++                      when={monthsAndDays()}
++                      fallback={
++                        <NumberField
++                          label={t('label.age')}
++                          max={150}
++                          value={age()}
++                          disabled={saving()}
++                          onChange={value => {
++                            setAgeTyped(value !== undefined);
++                            setField(
++                              'dateOfBirth',
++                              value === undefined ? null : dobFromAge(value)
++                            );
++                          }}
++                        />
+                       }
+-                    />
++                    >
++                      {display => (
++                        <LabelledValue label={t('label.age')} variant="field">
++                          {display()}
++                        </LabelledValue>
++                      )}
++                    </Show>
+                   </span>
+                 </FormRow>
+                 {/*
+@@ -619,6 +701,16 @@ export const CreatePatientDialog: Component<
                    onClear={() => setField('gender', null)}
                    onValueChange={value => setField('gender', value as Gender)}
                  />
@@ -320,7 +463,7 @@ index 1c29d59..dff20d9 100644
              </InsetPanel>
            </FormColumn>
 diff --git a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
-index efd3a64..b043f82 100644
+index efd3a64..be9c090 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
 +++ b/frontend/src/prototypes/dispensary-patient-search/DispensaryPatientSearchPrototype.tsx
 @@ -64,6 +64,14 @@ import {
@@ -328,8 +471,8 @@ index efd3a64..b043f82 100644
  } from './patients';
  import styles from './dobSearch.module.css';
 +import {
-+  serviceTypesOn,
-+  setServiceTypesOn,
++  patientCodeShown,
++  setPatientCodeShown,
 +  editPlacement,
 +  setEditPlacement,
 +  EDIT_PLACEMENT_LABEL,
@@ -338,19 +481,21 @@ index efd3a64..b043f82 100644
  
  /*
   * ═══════════════════════════════════════════════════════════════════════
-@@ -562,6 +570,30 @@ const DispensaryPatientSearchDemo = (props: DispensaryPatientSearchProps) => {
+@@ -562,6 +570,32 @@ const DispensaryPatientSearchDemo = (props: DispensaryPatientSearchProps) => {
              onChange={setCanEditPatients}
            />
          )}
-+        {/* louisatest: Service type and Type of service on the dispensing
-+            visit, off by default. */}
 +        {settingsGroup(
 +          'Dispensing visit:',
-+          <ToggleSwitch
-+            label="Service type"
-+            checked={serviceTypesOn()}
-+            onChange={setServiceTypesOn}
-+          />
++          <>
++            {/* Store preference, off by default: Laos health centres don't
++                use the mSupply patient code. */}
++            <ToggleSwitch
++              label="Show patient code"
++              checked={patientCodeShown()}
++              onChange={setPatientCodeShown}
++            />
++          </>
 +        )}
 +        {settingsGroup(
 +          'Dispensed record:',
@@ -369,8 +514,37 @@ index efd3a64..b043f82 100644
        </Stack>
      </Popover>
    );
+diff --git a/frontend/src/prototypes/dispensary-patient-search/PrescriptionRecordScreen.tsx b/frontend/src/prototypes/dispensary-patient-search/PrescriptionRecordScreen.tsx
+index 2a61179..d9731c6 100644
+--- a/frontend/src/prototypes/dispensary-patient-search/PrescriptionRecordScreen.tsx
++++ b/frontend/src/prototypes/dispensary-patient-search/PrescriptionRecordScreen.tsx
+@@ -5,6 +5,7 @@ import {
+   Show,
+   type Component,
+ } from 'solid-js';
++import { patientCodeShown } from '../hc-dispensing/dispensingData';
+ import { t, tPlural } from '../../intl';
+ import { localisedDate } from '../../intl/formatDateTime';
+ import { Page } from '../../ui/layout/Page/Page';
+@@ -621,9 +622,13 @@ export const PrescriptionRecordScreen: Component<
+                     <FieldRow label={t('label.patient-name')}>
+                       <Text variant="body">{patientOf(r())?.name ?? '—'}</Text>
+                     </FieldRow>
+-                    <FieldRow label={t('label.code')}>
+-                      <Text variant="body">{patientOf(r())?.code ?? '—'}</Text>
+-                    </FieldRow>
++                    <Show when={patientCodeShown()}>
++                      <FieldRow label={t('label.code')}>
++                        <Text variant="body">
++                          {patientOf(r())?.code ?? '—'}
++                        </Text>
++                      </FieldRow>
++                    </Show>
+                     <FieldRow label={t('label.date-of-birth')}>
+                       <Text variant="body">
+                         {patientOf(r())?.dateOfBirth
 diff --git a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
-index 5d3364a..adef5b9 100644
+index 5d3364a..aefb2ee 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
 +++ b/frontend/src/prototypes/dispensary-patient-search/PrescriptionsListScreen.tsx
 @@ -53,8 +53,14 @@ import {
@@ -389,8 +563,96 @@ index 5d3364a..adef5b9 100644
  import {
    filterFields,
    type PrescriptionFilter,
+@@ -62,11 +68,20 @@ import {
+ import type { PrescriptionsVariables } from '../../sections/prescriptions/list/prescriptions.generated';
+ import {
+   deleteRecords,
++  lockedOn,
+   records,
+   updateRecord,
+   type DemoPrescription,
+ } from './dispensingRecords';
+ 
++/* louisatest (2026-12-20): a record past the month-end lock shows
++   "Locked on dd/mm/yyyy" in grey and its row is greyed out. A cancelled
++   record keeps saying Cancelled. */
++const lockOf = (row: DemoPrescription) =>
++  row.status === 'CANCELLED' ? undefined : lockedOn(prescriptionDateOf(row));
++const rowLocked = (row: DemoPrescription) =>
++  isReadOnly(row.status) || !!lockOf(row);
++
+ /*
+  * The dispensing list — where BOTH hosts start, and the reason it is here at
+  * all is the argument.
+@@ -185,7 +200,7 @@ export const prescriptionColumns = (opts: {
+         return (
+           <HStack gap="sm">
+             <Show
+-              when={!isReadOnly(row.status)}
++              when={!rowLocked(row)}
+               fallback={<ColourTagDot colour={row.colour} />}
+             >
+               <ColourTagPicker
+@@ -206,14 +221,20 @@ export const prescriptionColumns = (opts: {
+       c: { key: 'status' },
+       sortKey: 'status',
+       header: () => t('label.status'),
+-      cell: info => (
+-        <StatusChip
+-          label={statusLabel(info.row.original.status)}
+-          colour={statusColour(info.row.original.status)}
+-        />
+-      ),
++      cell: info => {
++        const row = info.row.original;
++        const on = lockOf(row);
++        return on ? (
++          <StatusChip label={`Locked on ${on}`} colour="var(--gray-main)" />
++        ) : (
++          <StatusChip
++            label={statusLabel(row.status)}
++            colour={statusColour(row.status)}
++          />
++        );
++      },
+       meta: { headerPosition: 'badge' },
+-      ...width(8, 8),
++      ...width(13.5, 13.5),
+     },
+     {
+       c: { key: 'invoiceNumber' },
+@@ -343,7 +364,10 @@ export const PrescriptionsListScreen: Component<
+   const statusOf = (id: string) =>
+     records().find(r => r.id === id)?.status ?? 'CANCELLED';
+   const deleteRefused = () =>
+-    selectedIds().some(id => !canDeletePrescription(statusOf(id)));
++    selectedIds().some(id => {
++      const r = records().find(x => x.id === id);
++      return !canDeletePrescription(statusOf(id)) || (!!r && !!lockOf(r));
++    });
+ 
+   const deleteSelected = () => {
+     deleteRecords(selectedIds());
+@@ -458,7 +482,7 @@ export const PrescriptionsListScreen: Component<
+             }}
+           />
+         }
+-        rowState={row => (isReadOnly(row.status) ? 'disabled' : undefined)}
++        rowState={row => (rowLocked(row) ? 'disabled' : undefined)}
+         emptyMessage={t('error.no-dispensing-records')}
+         empty={
+           <Show when={!props.browseOnly}>
+@@ -571,7 +595,7 @@ export const LatestPrescriptions: Component<{
+       rows={rows()}
+       rowKey={r => r.id}
+       onRowClick={row => props.onOpen(row.id)}
+-      rowState={row => (isReadOnly(row.status) ? 'disabled' : undefined)}
++      rowState={row => (rowLocked(row) ? 'disabled' : undefined)}
+       emptyMessage={t('error.no-dispensing-records')}
+       showFullScreen={false}
+     />
 diff --git a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
-index 9dace6e..4c7f859 100644
+index 9dace6e..052d805 100644
 --- a/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
 +++ b/frontend/src/prototypes/dispensary-patient-search/dispensingRecords.ts
 @@ -30,18 +30,18 @@ export interface DemoItem {
@@ -452,7 +714,44 @@ index 9dace6e..4c7f859 100644
      };
    });
  };
-@@ -320,6 +332,9 @@ export interface SimpleDispense {
+@@ -295,6 +307,36 @@ export const refreshPatientNames = () =>
+ 
+ export const recordById = (id: string) => records().find(r => r.id === id);
+ 
++/**
++ * louisatest (2026-12-20) — MONTH-END LOCK. Health centres submit the
++ * monthly report on the 5th; at the end of the 6th every record from the
++ * month before locks and can't be changed (UAT HC.23). The district can
++ * still unlock in DHIS2, but not here.
++ *
++ * The lock date for a record is the 6th of the month after it was dispensed.
++ * Returns that date as dd/mm/yyyy once it has passed, otherwise undefined.
++ */
++export const lockedOn = (
++  dispensedIso: string,
++  now: Date = new Date()
++): string | undefined => {
++  const d = new Date(dispensedIso);
++  const lockDay = new Date(d.getFullYear(), d.getMonth() + 1, 6);
++  const endOfLockDay = new Date(d.getFullYear(), d.getMonth() + 1, 7);
++  if (now < endOfLockDay) return undefined;
++  const dd = String(lockDay.getDate()).padStart(2, '0');
++  const mm = String(lockDay.getMonth() + 1).padStart(2, '0');
++  return `${dd}/${mm}/${lockDay.getFullYear()}`;
++};
++
++/** The first day after the record's month, e.g. "01/12/2026": the lock
++ *  note says records dispensed before it can't be changed. */
++export const monthOf = (dispensedIso: string) => {
++  const d = new Date(dispensedIso);
++  const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
++  return `01/${String(next.getMonth() + 1).padStart(2, '0')}/${next.getFullYear()}`;
++};
++
+ export const updateRecord = (id: string, patch: Partial<DemoPrescription>) =>
+   setRecords(all => all.map(r => (r.id === id ? { ...r, ...patch } : r)));
+ 
+@@ -320,6 +362,9 @@ export interface SimpleDispense {
    cancelled?: boolean;
    /** When it was dispensed (ISO): today, at the Simple screen's time. */
    when: string;
@@ -462,7 +761,7 @@ index 9dace6e..4c7f859 100644
    lines: { name: string; code: string; unit: string; units: number }[];
  }
  export const upsertSimpleDispense = (dispense: SimpleDispense) => {
-@@ -352,6 +367,7 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
+@@ -352,6 +397,7 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
        status,
        cancelledDatetime: dispense.cancelled ? now : null,
        lines,
@@ -470,7 +769,7 @@ index 9dace6e..4c7f859 100644
      });
      return;
    }
-@@ -375,6 +391,8 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
+@@ -375,6 +421,8 @@ export const upsertSimpleDispense = (dispense: SimpleDispense) => {
        programId: null,
        diagnosisId: null,
        lines,
@@ -521,10 +820,19 @@ index 2688fda..4263d2e 100644
    /** Paid at the counter: show the costs and the total to collect. */
    collect: boolean;
 diff --git a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
-index adb67a7..4c9f8c2 100644
+index adb67a7..76cbf54 100644
 --- a/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
 +++ b/frontend/src/prototypes/hc-dispensing/HcDispensingPrototype.tsx
-@@ -92,11 +92,7 @@ import {
+@@ -49,6 +49,8 @@ import {
+ } from '../dispensary-patient-search/siteSettings';
+ import { createPatientLinker } from '../dispensary-patient-search/patientLinking';
+ import {
++  lockedOn,
++  monthOf,
+   recordById as standardRecordById,
+   upsertSimpleDispense,
+   type DemoPrescription,
+@@ -92,11 +94,7 @@ import {
  } from '../../ui/icons';
  import { genderLabel, type PatientOption } from '../../domain/patient';
  import { commonAmounts, commonMedicineIds } from './commonMedicines';
@@ -537,7 +845,7 @@ index adb67a7..4c9f8c2 100644
  import { MedicinePad, type PadLayout } from './MedicinePad';
  import { WhoDialog } from './WhoDialog';
  import { DispensedDialog, DispensedSummary } from './DispensedDialog';
-@@ -111,6 +107,7 @@ import {
+@@ -111,6 +109,7 @@ import {
    type Diagnosis,
  } from './diagnoses';
  import { AmountDialog } from './AmountDialog';
@@ -545,42 +853,60 @@ index adb67a7..4c9f8c2 100644
  import { Basket } from './Basket';
  import { scrollToTopOf, StepHeading, StepMarker } from './Steps';
  import { TodayView } from './TodayView';
-@@ -177,6 +174,8 @@ import {
+@@ -177,6 +176,8 @@ import {
    setDisplayCurrency,
    adminFeesOn,
    setAdminFeesOn,
-+  serviceTypesOn,
-+  setServiceTypesOn,
++  patientCodeShown,
++  setPatientCodeShown,
    type PrototypeCurrency,
  } from './dispensingData';
  import styles from './hcDispensing.module.css';
-@@ -2156,6 +2155,16 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+@@ -543,6 +544,9 @@ const fromStandard = (rx: DemoPrescription): DispenseRecord => {
+     cancelledAt: rx.status === 'CANCELLED' ? at : undefined,
+     standardId: rx.id,
+     standardStatus: rx.status,
++    lockedOn:
++      rx.status === 'CANCELLED' ? undefined : lockedOn(rx.createdDatetime),
++    lockedMonth: monthOf(rx.createdDatetime),
+   };
+ };
+ 
+@@ -2156,6 +2160,16 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
        placement="bottom-end"
      >
        <Stack gap="lg" class={styles.settingsPanel}>
 +        <Stack gap="sm">
 +          <Text variant="bodySmall">Visit:</Text>
-+          {/* Off by default: Service type and Type of service are asked
-+              only where the store wants them. */}
++          {/* Store preference, off by default: Laos health centres don't
++              use the mSupply patient code. */}
 +          <ToggleSwitch
-+            label="Service type"
-+            checked={serviceTypesOn()}
-+            onChange={setServiceTypesOn}
++            label="Show patient code"
++            checked={patientCodeShown()}
++            onChange={setPatientCodeShown}
 +          />
 +        </Stack>
          <Stack gap="sm">
            <Text variant="bodySmall">Medicines as:</Text>
            {/* Grid or List: an open question (only one is to be built), so
-@@ -3380,7 +3389,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+@@ -3380,10 +3394,12 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
        hideLabel
        size="small"
        class={styles.paymentSelect}
 -      options={(['outpatient', 'inpatient'] as CareType[]).map(value => ({
-+      options={(['outpatient', 'inpatient', 'outreach'] as CareType[]).map(value => ({
-         value,
-         label: CARE_LABEL[value],
-       }))}
-@@ -3590,9 +3599,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+-        value,
+-        label: CARE_LABEL[value],
+-      }))}
++      options={(['outpatient', 'inpatient', 'outreach'] as CareType[]).map(
++        value => ({
++          value,
++          label: CARE_LABEL[value],
++        })
++      )}
+       value={care()}
+       onValueChange={value => setCare(value as CareType)}
+     />
+@@ -3590,9 +3606,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
            d => chosen(d) && !TOP_DIAGNOSES.some(top => top.id === d.id)
          ),
        ];
@@ -591,7 +917,7 @@ index adb67a7..4c9f8c2 100644
    };
    const dxToggle = (diagnosis: Diagnosis) => {
      const on = () => diagnoses().some(d => d.id === diagnosis.id);
-@@ -4657,9 +4664,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
+@@ -4657,9 +4671,7 @@ const HcDispensingDemo = (props: HcDispensingDemoProps) => {
      </Show>
    );
    const parkedWho = (kept: KeptCounter) =>
@@ -602,7 +928,7 @@ index adb67a7..4c9f8c2 100644
    const parkedBanner = () => (
      <Show when={parked()}>
        {kept => (
-@@ -6735,6 +6740,7 @@ export const HcDispensingPrototype = () => {
+@@ -6735,6 +6747,7 @@ export const HcDispensingPrototype = () => {
            }
            listDateRange={listToday() ? todayRange() : undefined}
            onOpenFromList={
@@ -610,7 +936,7 @@ index adb67a7..4c9f8c2 100644
              fromHistory()
                ? id => {
                    const rx = standardRecordById(id);
-@@ -6756,22 +6762,11 @@ export const HcDispensingPrototype = () => {
+@@ -6756,22 +6769,11 @@ export const HcDispensingPrototype = () => {
          />
        }
      >
@@ -661,7 +987,7 @@ index d55556b..bb1cd95 100644
  export const defaultCommonMedicines = (): CommonMedicine[] =>
    QUICK_LIST.map(id => ({
 diff --git a/frontend/src/prototypes/hc-dispensing/dispensingData.ts b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
-index 6f0efc9..0310a27 100644
+index 6f0efc9..94db934 100644
 --- a/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 +++ b/frontend/src/prototypes/hc-dispensing/dispensingData.ts
 @@ -91,7 +91,13 @@ export interface Pack {
@@ -1506,7 +1832,7 @@ index 6f0efc9..0310a27 100644
  /*
   * PROTOTYPE PREFERENCES — money (Prototype settings).
   *
-@@ -746,15 +931,68 @@ export type AdminFees = Record<CareType, number>;
+@@ -746,15 +931,73 @@ export type AdminFees = Record<CareType, number>;
  export const DEFAULT_ADMIN_FEES: AdminFees = {
    outpatient: 10000,
    inpatient: 30000,
@@ -1533,8 +1859,7 @@ index 6f0efc9..0310a27 100644
 +/*
 + * louisatest: the services given at the visit — a service type, then the
 + * type of service within it. Set lists, any number of each, no free text.
-+ * Example lists for now. Asked only when the store turns it on (Prototype
-+ * settings › Service type), off by default.
++ * Asked on every visit (spec/prescriptions/rules.md › Service type).
 + */
 +export const SERVICE_ITEMS = {
 +  'Family planning': ['Pill', 'Injection (Depo)', 'Implant', 'IUD', 'Condoms'],
@@ -1550,8 +1875,14 @@ index 6f0efc9..0310a27 100644
 +export type ServiceType = keyof typeof SERVICE_ITEMS;
 +export const SERVICE_TYPES = Object.keys(SERVICE_ITEMS) as ServiceType[];
 +
-+const [serviceTypesOn, setServiceTypesOn] = createSignal(false);
-+export { serviceTypesOn, setServiceTypesOn };
++/**
++ * louisatest: the store preference "Show patient code", off by default. Laos
++ * health centres don't use the mSupply patient code, so it is still made in
++ * the background but isn't shown on the patient form, the duplicate check,
++ * the receipt or a dispensed record.
++ */
++const [patientCodeShown, setPatientCodeShown] = createSignal(false);
++export { patientCodeShown, setPatientCodeShown };
 +
 +/**
 + * louisatest: where Edit sits on a dispensed record — mockups to try on the
@@ -1575,7 +1906,15 @@ index 6f0efc9..0310a27 100644
    payment: PaymentType;
    adminFee: number;
  }
-@@ -979,7 +1217,8 @@ export interface DispenseRecord {
+@@ -975,11 +1218,16 @@ export interface DispenseRecord {
+    *  that record. */
+   standardId?: string;
+   standardStatus?: 'NEW' | 'PICKED' | 'VERIFIED' | 'CANCELLED';
++  /** louisatest (2026-12-20): past the month-end lock — the date it locked
++   *  (dd/mm/yyyy) and the first day after its month. Nothing can be changed. */
++  lockedOn?: string;
++  lockedMonth?: string;
+ }
  
  /** What one record came to: its medicines plus the visit's admin fee. */
  export const recordTotal = (record: DispenseRecord): number =>
@@ -1585,7 +1924,7 @@ index 6f0efc9..0310a27 100644
  
  /**
   * A prototype clock. Deterministic on purpose — a demo that re-labels itself
-@@ -1120,7 +1359,12 @@ export const dayByPayment = (
+@@ -1120,7 +1368,12 @@ export const dayByPayment = (
                totals[record.visit.payment] + recordTotal(record),
            }
          : totals,
@@ -1599,7 +1938,7 @@ index 6f0efc9..0310a27 100644
    );
  
  /**
-@@ -1139,7 +1383,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1139,7 +1392,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [
          { medicineId: 'para500', amounts: [20] },
@@ -1608,7 +1947,7 @@ index 6f0efc9..0310a27 100644
        ],
      },
      {
-@@ -1181,7 +1425,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1181,7 +1434,7 @@ export const seedRecords = (): DispenseRecord[] => {
        recipient: { kind: 'generic', name: 'Noy' },
        source: 'clinic',
        via: 'counter',
@@ -1617,7 +1956,7 @@ index 6f0efc9..0310a27 100644
        lines: [
          { medicineId: 'ibu', amounts: [20] },
          { medicineId: 'ors', amounts: [5] },
-@@ -1195,10 +1439,10 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1195,10 +1448,10 @@ export const seedRecords = (): DispenseRecord[] => {
        via: 'counter',
        visit: {
          care: 'outpatient',
@@ -1631,7 +1970,7 @@ index 6f0efc9..0310a27 100644
      },
      {
        id: 'd7',
-@@ -1230,7 +1474,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1230,7 +1483,7 @@ export const seedRecords = (): DispenseRecord[] => {
        visit: { care: 'outpatient', payment: 'cash', adminFee: 10000 },
        lines: [{ medicineId: 'alben400', amounts: [1] }],
      },
@@ -1640,7 +1979,7 @@ index 6f0efc9..0310a27 100644
      ...[PATIENTS[12], PATIENTS[2], PATIENTS[8]].map((child, index) => ({
        id: `d${10 + index}`,
        at: clock.stamp(4),
-@@ -1242,7 +1486,7 @@ export const seedRecords = (): DispenseRecord[] => {
+@@ -1242,7 +1495,7 @@ export const seedRecords = (): DispenseRecord[] => {
          payment: 'govt-insurance' as const,
          adminFee: 10000,
        },
@@ -1649,7 +1988,7 @@ index 6f0efc9..0310a27 100644
      })),
    ];
  };
-@@ -1294,11 +1538,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
+@@ -1294,11 +1547,11 @@ export const tripUnitsGiven = (trip: Trip): number =>
   */
  export const OUTREACH_KIT: Record<string, number> = {
    para500: 300,
@@ -1733,7 +2072,7 @@ index f4ea495..26b5398 100644
  
  export const UseIcon = (props: { use: MedicineUse; class?: string }) => (
 diff --git a/frontend/src/prototypes/lao/laoDictionary.ts b/frontend/src/prototypes/lao/laoDictionary.ts
-index 06cb8b8..2ed3e66 100644
+index 06cb8b8..3d43355 100644
 --- a/frontend/src/prototypes/lao/laoDictionary.ts
 +++ b/frontend/src/prototypes/lao/laoDictionary.ts
 @@ -132,11 +132,9 @@ export const EXACT: Record<string, string> = {
@@ -1989,10 +2328,16 @@ index 06cb8b8..2ed3e66 100644
  };
  
  /**
-@@ -719,6 +844,14 @@ export const EXACT: Record<string, string> = {
+@@ -719,6 +844,20 @@ export const EXACT: Record<string, string> = {
   * translated on its own where it can be (a unit, a payment, a diagnosis).
   */
  export const PATTERNS: [string, string][] = [
++  // louisatest (2026-12-20): month-end lock
++  ['Locked on {0}', 'ລັອກແລ້ວ ວັນທີ {0}'],
++  [
++    'Records dispensed before {0} can no longer be changed.',
++    'ບັນທຶກທີ່ຈ່າຍກ່ອນວັນທີ {0} ບໍ່ສາມາດແກ້ໄຂໄດ້ອີກ.',
++  ],
 +  ['{0} per {1}', '{0} ຕໍ່ {1}'],
 +  ['Log · {0}', 'ບັນທຶກການປ່ຽນແປງ · {0}'],
 +  ['Diagnosis added: {0}', 'ເພີ່ມການວິນິດໄສ: {0}'],
@@ -2004,7 +2349,7 @@ index 06cb8b8..2ed3e66 100644
    ['Add a note ({0})', 'ເພີ່ມບັນທຶກຫຍໍ້ ({0})'],
    ['· Pin {0} on {1}', '· ໝຸດ {0} ຢູ່ {1}'],
    ["{0} isn't part of this prototype.", '{0} ບໍ່ແມ່ນສ່ວນໜຶ່ງຂອງຕົ້ນແບບນີ້.'],
-@@ -726,7 +859,10 @@ export const PATTERNS: [string, string][] = [
+@@ -726,7 +865,10 @@ export const PATTERNS: [string, string][] = [
      '{0} patients here have this name, with a different birth year:',
      'ມີຄົນເຈັບ {0} ຄົນຢູ່ນີ້ທີ່ມີຊື່ນີ້ ແຕ່ປີເກີດຕ່າງກັນ:',
    ],
@@ -2016,7 +2361,7 @@ index 06cb8b8..2ed3e66 100644
    [
      '{0} patients at other health facilities may be this person:',
      'ຄົນເຈັບ {0} ຄົນຢູ່ສະຖານບໍລິການສຸຂະພາບອື່ນ ອາດແມ່ນຄົນນີ້:',
-@@ -760,10 +896,22 @@ export const PATTERNS: [string, string][] = [
+@@ -760,10 +902,22 @@ export const PATTERNS: [string, string][] = [
    ],
    ['No matches here · {0}', 'ບໍ່ພົບຢູ່ນີ້ · {0}'],
    ['No matches of {0} patients here', 'ບໍ່ພົບໃນຄົນເຈັບ {0} ຄົນຢູ່ນີ້'],
@@ -2043,7 +2388,7 @@ index 06cb8b8..2ed3e66 100644
    ['{0} more {1}', 'ອີກ {0} {1}'],
    ['none more {0}', 'ບໍ່ມີ {0} ເພີ່ມ'],
    [
-@@ -788,27 +936,51 @@ export const PATTERNS: [string, string][] = [
+@@ -788,27 +942,51 @@ export const PATTERNS: [string, string][] = [
    ['Covered by {0}: nothing to pay', 'ຄຸ້ມຄອງໂດຍ {0}: ບໍ່ຕ້ອງຈ່າຍ'],
    ['Covered by {0}', 'ຄຸ້ມຄອງໂດຍ {0}'],
    ['Admin fee, {0}', 'ຄ່າທຳນຽມ, {0}'],
@@ -2103,7 +2448,7 @@ index 06cb8b8..2ed3e66 100644
    ['{0} You can now raise the amount.', '{0} ຕອນນີ້ທ່ານເພີ່ມຈຳນວນໄດ້.'],
    ['{0} Press Dispense.', '{0} ກົດ ຈ່າຍຢາ.'],
    ['Today · {0}', 'ມື້ນີ້ · {0}'],
-@@ -846,12 +1018,24 @@ export const PATTERNS: [string, string][] = [
+@@ -846,12 +1024,24 @@ export const PATTERNS: [string, string][] = [
    ['{0} missing', 'ຂາດ {0}'],
    ['{0} more than expected', 'ຫຼາຍກວ່າທີ່ຄາດໄວ້ {0}'],
    ['Counted in the bag — {0}', 'ນັບໄດ້ໃນກະເປົ໋າ — {0}'],
@@ -2132,7 +2477,7 @@ index 06cb8b8..2ed3e66 100644
    ['Nothing dispensed yet {0}.', 'ຍັງບໍ່ໄດ້ຈ່າຍຢາ {0}.'],
    ['Needs {0}', 'ຕ້ອງການ {0}'],
    ['{0} from a {1} {2}', '{0} ຈາກ {1} {2}'],
-@@ -862,18 +1046,57 @@ export const PATTERNS: [string, string][] = [
+@@ -862,18 +1052,57 @@ export const PATTERNS: [string, string][] = [
    ['Synced {0} ago', 'ຊິງຄ໌ແລ້ວ {0} ກ່ອນ'],
    ['{0} minutes', '{0} ນາທີ'],
    ['Dispensed {0} · {1}', 'ຈ່າຍຢາ {0} · {1}'],
@@ -2195,7 +2540,7 @@ index 06cb8b8..2ed3e66 100644
  };
  
  /** Medicine units, singular and plural: "20 tablets" → "20 ເມັດ". */
-@@ -898,6 +1121,22 @@ export const UNITS: Record<string, string> = {
+@@ -898,6 +1127,22 @@ export const UNITS: Record<string, string> = {
    packs: 'ແພັກ',
    box: 'ກັບ',
    boxes: 'ກັບ',
@@ -2428,12 +2773,104 @@ index d830ef1..87d730a 100644
            Cancel
          </Button>
          <Button size="small" onClick={() => props.onSave(text())}>
+diff --git a/spec/prescriptions/cases/OMS-REG-DIS-12 - Validate the Simple Dispensing Screen.md b/spec/prescriptions/cases/OMS-REG-DIS-12 - Validate the Simple Dispensing Screen.md
+index d40a8e6..c33839e 100644
+--- a/spec/prescriptions/cases/OMS-REG-DIS-12 - Validate the Simple Dispensing Screen.md	
++++ b/spec/prescriptions/cases/OMS-REG-DIS-12 - Validate the Simple Dispensing Screen.md	
+@@ -32,6 +32,7 @@ Verify that dispensing opens on the store's own screen, the list or the Simple s
+ - **A price that changed.** With a list built, a batch that dispensing would take first arrives, at another sell price → press Dispense → nothing is saved, the line says its price changed and what it is now, and the total and the notice follow → press Dispense again → saved at the new price. A short line keeps its short warning instead. _Verified by `.170`–`.179`._
+ - **Dispense from a phone.** On a phone, read the cards: only low and out of stock are shown → press amounts → each card says what the list holds of it → open the bar to check the list, close it → Dispense from the bar. On a touch screen the buttons are thumb-sized and a tapped amount doesn't stay highlighted. _Verified by `.61`–`.69`, `.110`, `.111`._
+ - **Give another amount or another medicine.** Choose who it is for → open a card's another-amount box → press a usual amount there, or type one and add it → type more than there is and read why it can't be added → search for a medicine that has no card, choose it, and add an amount → its line is priced and dispensed like any other. If the connection drops as the next medicine is chosen, its box doesn't open, the screen says so, and the lines already on the list stay as they were. _Verified by `.71`–`.87`, `.113`, `.190`–`.194`._
++- **Record what the visit was for.** Choose who it is for and the patient type → Service type opens → choose two service types → Type of service lists the types of each under its heading → choose some → remove one service type and its types go with it → Dispense, with or without any chosen → open the record and read them back. _Verified by `.246`–`.252`._
+ - **Set up the common medicines.** Save a store's list through the preferences mutation on the central server → a list breaking the rules is refused whole, and a list follows an item merge. _Verified by `.16`–`.20`, `.130`–`.135`._
+ 
+ ## Expected behaviours (source of truth)
+@@ -118,6 +119,13 @@ Verify that dispensing opens on the store's own screen, the list or the Simple s
+ - [ ] **.243** Clear shows only once something is on the list: with the list empty, there is no Clear ([ui-surface S9](../ui-surface.md#s9--simple-screen)).
+ - [ ] **.244** After a Dispense the server refused, Clear empties the list and the message that the visit couldn't be dispensed goes with it ([rules § dispensing the visit](../rules.md#dispensing-the-visit)).
+ - [ ] **.245** After a Dispense the server refused, changing a line's amount or removing a line takes the message that the visit couldn't be dispensed away too.
++- [ ] **.246** Every new visit on the Simple screen asks for Service type and Type of service, with no setting that hides them ([rules § service type](../rules.md#service-type)).
++- [ ] **.247** Service type offers Family planning, HIV, Nutrition and Vaccination; choosing two shows both as chips, and a chosen one isn't offered again.
++- [ ] **.248** With no service type chosen, Type of service is disabled and says to choose a service type first.
++- [ ] **.249** Type of service offers only the types of service of the chosen service types, each under its service type's heading.
++- [ ] **.250** Removing a service type removes the types of service chosen under it, and keeps those chosen under the others.
++- [ ] **.251** A visit with no service type and no type of service dispenses: Dispense doesn't ask for them.
++- [ ] **.252** A dispensed visit's record shows the service types and types of service chosen, read-only; editing it starts with them chosen, and a visit with none shows a dash for each.
+ - [ ] **.47** The list's header counts the medicines on it ([ui-surface S9](../ui-surface.md#s9--simple-screen)).
+ - [ ] **.48** Clearing the list gives each card back what the list held of its medicine ([rules § the Simple screen](../rules.md#the-simple-screen)).
+ - [ ] **.49** Clearing the list keeps who the visit is for.
+@@ -256,7 +264,7 @@ Verify that dispensing opens on the store's own screen, the list or the Simple s
+ 
+ ## References
+ 
+-- Rules & precision: [`../rules.md`](../rules.md) ([the Simple screen](../rules.md#the-simple-screen), [who it's for and the list](../rules.md#who-its-for-and-the-list), [the unnamed patient](../rules.md#the-unnamed-patient), [Dispensing records](../rules.md#dispensing-records), [another amount, and other medicines](../rules.md#another-amount-and-other-medicines), [dispensing the visit](../rules.md#dispensing-the-visit), [common medicines](../rules.md#common-medicines)) · wire mapping: [`../contract.md`](../contract.md) · screen: [ui-surface S9](../ui-surface.md#s9--simple-screen)
++- Rules & precision: [`../rules.md`](../rules.md) ([the Simple screen](../rules.md#the-simple-screen), [who it's for and the list](../rules.md#who-its-for-and-the-list), [service type](../rules.md#service-type), [the unnamed patient](../rules.md#the-unnamed-patient), [Dispensing records](../rules.md#dispensing-records), [another amount, and other medicines](../rules.md#another-amount-and-other-medicines), [dispensing the visit](../rules.md#dispensing-the-visit), [common medicines](../rules.md#common-medicines)) · wire mapping: [`../contract.md`](../contract.md) · screen: [ui-surface S9](../ui-surface.md#s9--simple-screen)
+ - Which batches a line takes, and in what order: [stock-allocation › ordering](../../stock-allocation/rules.md#ordering) and [barred batches](../../stock-allocation/rules.md#barred-batches)
+ - The patient picker and its create flow: [patients S4](../../patients/ui-surface.md#s4--patient-picker-reusable)
+ - The list, which Dispensing records opens: [`OMS-REG-DIS-03`](OMS-REG-DIS-03%20-%20Validate%20Dispensing%20Record%20Creation%20and%20Management.md)
+diff --git a/spec/prescriptions/contract.md b/spec/prescriptions/contract.md
+index d512b28..320fe37 100644
+--- a/spec/prescriptions/contract.md
++++ b/spec/prescriptions/contract.md
+@@ -191,6 +191,10 @@ The list/detail reads are `invoices` (filter `InvoiceFilterInput`, sort `Invoice
+ - **The person:** the patients vertical's picker reads (`patients`, `centralPatientSearch` — owned by [patients](../patients/contract.md)); nothing here writes. The chosen patient's details are `PatientNode.code`, `dateOfBirth` and `gender`, as the picker's search returned them. A patient just created comes back from the create flow with its id and name only, so it is read once more by its id: `patients` filtered by `id` (`patientSearch` can't find a record by id — its `identifier` matches code, national health number, name and enrolment id).
+ - **The list** is client state only: no operation runs until the visit is dispensed. A line's price, for an item with a `defaultPricePerUnit`, is `units × defaultPricePerUnit`. Otherwise it is Σ `packs × sellPricePerPack` over the batches the shared distribution (`partialPacks`) takes for its total, in fill order; units beyond those batches (a short line) cost the last batch's `sellPricePerPack ÷ packSize` each.
+ 
++### Service type
++
++- ⚠️ VERIFY — no schema element carries a dispensing record's service types or types of service yet, and none holds the set lists. Both need a home before this can be built: on the record itself, or as [custom fields](#custom-fields-properties) the way Patient type is in the reference store.
++
+ ### The unnamed patient
+ 
+ - **Getting it:** `getOrCreateUnnamedPatient(storeId)` → `PatientNode`, sent once Dispense is pressed for a visit to the unnamed patient, before the check. Permission: the one to change dispensing records (`PRESCRIPTION_MUTATE`), not the one to create patients, since any dispenser can dispense to it. The first call for a store creates its unnamed patient; every later call, on any site, returns the same record. Its `id` is `unnamed_patient_<storeId>`, fixed so a site that hasn't synced yet, or a store moved to another site, arrives at the same record rather than a second one ([KDD](../../frontend/kdd/unnamed-patient/draft-kdd.md)). Its `name` is `Unnamed patient`, its `code` `UNNAMED`, with no first or last name, date of birth or gender; it is visible in the store, as a patient created there is. A store whose `useUnnamedPatient` is off is refused with a `BadUserInput` error and nothing is created. The call is `background`: a failure is the screen's `error.dispense-failed`, and nothing has been saved.
+diff --git a/spec/prescriptions/rules.md b/spec/prescriptions/rules.md
+index 0f8949f..84e318e 100644
+--- a/spec/prescriptions/rules.md
++++ b/spec/prescriptions/rules.md
+@@ -243,6 +243,25 @@ A visit is for one person, chosen before anything is added. The list is what tha
+ - Changing who the visit is for keeps the list.
+ - Staff can clear the list: it empties at once, with no confirmation. Nothing was saved, so nothing else changes — who the visit is for stays chosen, and each card can give out again what the list held. The one exception is a visit whose save [lost its reply](#dispensing-the-visit): Clear looks first.
+ 
++### Service type
++
++What a visit was for besides its medicines: its **service types**, and the **types of service** within them. Both come from set lists; nothing is typed.
++
++- The Simple screen MUST ask for service type and type of service on every visit, in every store. It is not a preference.
++- A visit MAY have any number of service types, and any number of types of service. Each is chosen at most once: one already chosen isn't offered again.
++- Both are optional. Dispense MUST NOT wait for them.
++- Type of service offers only the types of service of the service types chosen, each under its service type. With no service type chosen it offers nothing, and says to choose a service type first.
++- Removing a service type removes the types of service chosen under it.
++- The visit's dispensing record keeps both. A dispensed record shows them read-only, and editing the record starts from them.
++- The lists are the same for every store. ⚠️ VERIFY — the prototype's lists, not yet confirmed as final:
++
++| Service type | Types of service |
++| --- | --- |
++| Family planning | Pill · Injection (Depo) · Implant · IUD · Condoms |
++| HIV | HIV test · ART refill · PrEP |
++| Nutrition | Vitamin A · Deworming · Iron / folic acid · Growth monitoring |
++| Vaccination | BCG · Measles-Rubella · Pentavalent · Polio · Tetanus |
++
+ ### The unnamed patient
+ 
+ For a health centre where most visits are walk-ins whose names aren't recorded. Each store that uses it has one unnamed patient, and a visit for nobody in particular is dispensed to it, so the stock still leaves as a dispensing record without registering anyone.
+diff --git a/spec/prescriptions/ui-surface.md b/spec/prescriptions/ui-surface.md
+index 228f5bc..7c1f303 100644
+--- a/spec/prescriptions/ui-surface.md
++++ b/spec/prescriptions/ui-surface.md
+@@ -231,6 +231,7 @@ On success the dialog closes and the new clinician is **selected in the lookup i
+ - **Who it's for:** step 1 and a [patient field](../patients/ui-surface.md#s4--patient-picker-reusable), on the header's main row beside the breadcrumb — the first thing on the screen, because nothing can be added until it is answered. It opens the patient search, where **New patient** creates someone as on [S2](#s2--create-dispensing-record-create-flow), and the one created is chosen. Unlike a record's patient it can be cleared: a **clear** button (`common.clear`) at the box's end, while someone is chosen and the visit isn't locked, since nothing is saved until Dispense.
+ - **The unnamed patient** ([rules › the unnamed patient](./rules.md#the-unnamed-patient)), in a store that uses it: before anyone is chosen, an **Unnamed patient** button (`label.unnamed-patient`, a secondary [labelled action button](../ui-standards/components.md#buttons--status) with the user icon) sits before the patient field in step 1, and the field's placeholder reads `placeholder.or-choose-a-patient`, its hidden label `label.choose-a-patient-or-unnamed`. Once the unnamed patient is chosen, the button and the field give way to `label.unnamed-patient` in bold, in a tinted box with a dashed edge, so it doesn't read as a registered patient, and a **Change** button (`label.change`, ghost), which chooses nobody and brings the button and field back. Both are disabled while Dispense saves. No facts show beside it. The list's head reads **For: Unnamed patient**. Once its visit is dispensed, the success notice reads `messages.dispensed-at` (the time, as hours and minutes) in place of `messages.dispensed-to`.
+ - **The chosen patient:** once a registered patient is chosen, [who they are](./rules.md#who-its-for-and-the-list) shows beside their name in the picker: their **code**, their **date of birth** with the [age](../patients/rules.md#what-a-patient-is) it gives in brackets, and their **gender** ([S5 labels](../patients/ui-surface.md#s5--gender-labels)), in that order, separated by `·`. A fact the record doesn't carry is left out, not shown as a dash. The facts keep together: where the row can't hold them beside the picker they move under it as one line, and where even that is too narrow they wrap between facts, never ending or starting a line with a separator.
++- **Service type** ([rules › service type](./rules.md#service-type)): two fields on every visit, **Service type** (`label.service-type`) then **Type of service** (`label.type-of-service`), neither marked required. Each is a tap-to-choose box: a press opens its list, a press on a choice adds it as a chip in the box, and a chip's ✕ removes it. Nothing is typed. Type of service lists its choices under a heading for each chosen service type; with none chosen its box is disabled and reads `messages.choose-service-type-first`. Choosing the patient type opens Service type's list next. On a dispensed record, both show read-only in the visit's summary, a dash where none was chosen; the printed receipt doesn't show them. On a touch screen each chip is at least 44px tall ([accessibility › touch targets](../ui-standards/accessibility.md#touch-targets)).
+ - **The list:** step 3, a panel of its own. Its head is a band: the step's heading, a count of the medicines on the list beside it (`label.medicine-count`, pluralised; once something is on it), and **For: ‹patient›** (`label.for-patient`) under them, or `label.for-not-chosen-yet` before anyone is chosen. The lines sit under the column headings **Item** (`label.item`) · **Qty** (`label.qty`) · **Price** (`label.price`), one line per medicine: its name with its unit on a smaller line beneath · its amount, a [number input](../ui-standards/components.md#inputs) (`label.amount-of` as its accessible name) · the line's price, end-aligned · a remove [icon-only button](../ui-standards/components.md#buttons--status) (`label.remove-item`). Under a line whose typed amount stopped at what's available, `messages.only-units-in-stock` (the medicine's stock and the unit as set up — never pluralised), in small warning-toned text across the line's width, until its amount changes again. The panel's foot stays at its bottom edge: **Total** (`label.total`) and the sum of the lines' prices in large type, once something is on the list; then the panel's actions, **Clear** (`common.clear`, a ghost [labelled action button](../ui-standards/components.md#buttons--status)), shown only once something is on the list. With nothing added, `messages.no-medicines-added`, centred in the panel in place of the lines.
+ - **Dispense:** **Dispense** (`button.dispense`, a primary [labelled action button](../ui-standards/components.md#buttons--status) with the check icon) in the list's foot beside **Clear**, last in the row; disabled while the list is empty or nobody is chosen, and busy while it saves. While it saves, the cards' buttons, the search, the patient picker, each line's amount field and remove button, and **Clear** are disabled. **Clear** pressed after a save whose reply was lost is busy while it looks for that save, and meanwhile the same controls and **Dispense** are disabled. A failure that isn't about stock shows as an error [inline notice](#s7--error-surfaces) in the list, never a toast: `error.dispense-failed` when the server refused the save, or `error.dispense-unconfirmed` when its reply never came and the screen's look straight after didn't find the visit saved (one it finds saved shows as dispensed). Neither raises the app's error dialog. After `error.dispense-unconfirmed` the same controls stay disabled, and only **Dispense** is offered, until Dispense finds out whether the visit was saved.
+ - **Stock that went down by Dispense** ([rules › dispensing the visit](./rules.md#dispensing-the-visit)): no dialog. Directly under each short line, across the line's width, a warning block with a warning-coloured edge: `messages.stock-went-down` in bold, then `messages.stock-now-shows` (the stock found and the unit as set up — never pluralised) or, with none, `messages.stock-now-shows-none`. Under them one secondary [labelled action button](../ui-standards/components.md#buttons--status): **Give ‹N› instead** (`button.give-instead`, the stock found), or **Remove** (`label.remove`) with none left. Both are disabled while Dispense saves. Above Dispense, in the list's notice place, a warning [inline notice](#s7--error-surfaces): `messages.not-dispensed-short`, naming every short medicine as a list in the user's language. It shows while a line is short and Dispense isn't saving. On a phone it shows above the bar like the list's other notices, so staff see it with the sheet closed; the warnings themselves are on the lines in the sheet.
 diff --git a/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
 new file mode 100644
-index 0000000..c04b952
+index 0000000..9642d41
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/CounterScreen.tsx
-@@ -0,0 +1,2276 @@
+@@ -0,0 +1,2289 @@
 +import {
 +  createEffect,
 +  createSignal,
@@ -2505,7 +2942,7 @@ index 0000000..c04b952
 +  serviceFeeFor,
 +  SERVICE_ITEMS,
 +  SERVICE_TYPES,
-+  serviceTypesOn,
++  patientCodeShown,
 +  editPlacement,
 +  type ServiceType,
 +  units,
@@ -3010,6 +3447,9 @@ index 0000000..c04b952
 +  };
 +  /** Open a finished record, everything filled in: read-only unless
 +      `unlocked` (the receipt's Edit goes straight to changing it). */
++  /* louisatest (2026-12-20): a record past the month-end lock (the 6th of
++     the next month) can't be changed at all: no Edit, no Delete, all grey. */
++  const monthLocked = () => editing()?.lockedOn;
 +  const openEdit = (record: DispenseRecord, unlocked = false) => {
 +    const own =
 +      records().find(
@@ -3029,7 +3469,7 @@ index 0000000..c04b952
 +      }))
 +    );
 +    setEditing(own);
-+    setLocked(!unlocked);
++    setLocked(!unlocked || !!own.lockedOn);
 +  };
 +  if (props.editRecord) openEdit(props.editRecord);
 +
@@ -3248,8 +3688,8 @@ index 0000000..c04b952
 +    };
 +    const visit = {
 +      care: care(),
-+      services: serviceTypesOn() ? services() : undefined,
-+      serviceItems: serviceTypesOn() ? serviceItems() : undefined,
++      services: services(),
++      serviceItems: serviceItems(),
 +      payment: payment()!,
 +      adminFee: serviceFeeFor(care(), payment()),
 +    };
@@ -3532,7 +3972,7 @@ index 0000000..c04b952
 +                  </Button>
 +                }
 +              >
-+                <Show when={editPlacement() === 'top'}>
++                <Show when={editPlacement() === 'top' && !monthLocked()}>
 +                  <Button icon={<EditIcon />} onClick={() => setLocked(false)}>
 +                    Edit
 +                  </Button>
@@ -3719,8 +4159,18 @@ index 0000000..c04b952
 +          <div
 +            class={styles.visit}
 +            data-locked={locked() || undefined}
++            data-month-locked={monthLocked() ? '' : undefined}
 +            onKeyDown={e => !locked() && onVisitKey(e)}
 +          >
++            <Show when={monthLocked()}>
++              <div class={styles.monthLock} role="status">
++                <LockIcon />
++                <b>{`Locked on ${monthLocked()}`}</b>
++                <span>
++                  {`Records dispensed before ${editing()?.lockedMonth} can no longer be changed.`}
++                </span>
++              </div>
++            </Show>
 +            {/* Patient details: full width, label over value, as a patient
 +                record banner shows them. */}
 +            <div
@@ -3806,21 +4256,22 @@ index 0000000..c04b952
 +                    <header class={styles.summaryHead}>
 +                      <b>Visit</b>
 +                      <span class={styles.lockedTag}>
-+                        <LockIcon /> Read only. Press Edit to change it.
++                        <LockIcon />{' '}
++                        {monthLocked()
++                          ? `Locked on ${monthLocked()}`
++                          : 'Read only. Press Edit to change it.'}
 +                      </span>
 +                    </header>
 +                    <div class={styles.summaryGrid}>
 +                      <LabelledValue label="Patient type" variant="field">
 +                        {CARE_LABEL[care()]}
 +                      </LabelledValue>
-+                      <Show when={serviceTypesOn()}>
-+                        <LabelledValue label="Service type" variant="field">
-+                          {services().join(', ') || '—'}
-+                        </LabelledValue>
-+                        <LabelledValue label="Type of service" variant="field">
-+                          {serviceItems().join(', ') || '—'}
-+                        </LabelledValue>
-+                      </Show>
++                      <LabelledValue label="Service type" variant="field">
++                        {services().join(', ') || '—'}
++                      </LabelledValue>
++                      <LabelledValue label="Type of service" variant="field">
++                        {serviceItems().join(', ') || '—'}
++                      </LabelledValue>
 +                      <LabelledValue label="Paid by" variant="field">
 +                        {payment() ? PAYMENT_LABEL[payment()!] : '—'}
 +                      </LabelledValue>
@@ -3868,9 +4319,7 @@ index 0000000..c04b952
 +                                  setCareOpen(false);
 +                                  // The one hand-on: Service type opens next.
 +                                  // Everything after it waits for a tap.
-+                                  // Service type opens next, when the store
-+                                  // asks for it.
-+                                  if (serviceTypesOn()) setServicesOpen(true);
++                                  setServicesOpen(true);
 +                                }}
 +                              >
 +                                {CARE_LABEL[c]}
@@ -3883,44 +4332,41 @@ index 0000000..c04b952
 +                  </div>
 +
 +                  {/* Service type, then Type of service: set lists, chips
-+                      like Diagnosis, no typing. Only when the store turns
-+                      it on (Prototype settings). */}
-+                  <Show when={serviceTypesOn()}>
-+                    <ChipPicker
-+                      pick="services"
-+                      label="Service type"
-+                      chosen={services()}
-+                      groups={[{ items: SERVICE_TYPES }]}
-+                      open={servicesOpen()}
-+                      setOpen={setServicesOpen}
-+                      locked={locked()}
-+                      onAdd={sv =>
-+                        setServices([...services(), sv as ServiceType])
-+                      }
-+                      onRemove={sv => removeService(sv as ServiceType)}
-+                    />
-+                    <ChipPicker
-+                      pick="items"
-+                      label="Type of service"
-+                      chosen={serviceItems()}
-+                      groups={services().map(sv => ({
-+                        head: sv,
-+                        items: [...SERVICE_ITEMS[sv]],
-+                      }))}
-+                      open={itemsOpen()}
-+                      setOpen={setItemsOpen}
-+                      locked={locked()}
-+                      disabledText={
-+                        services().length
-+                          ? undefined
-+                          : 'Choose a service type first'
-+                      }
-+                      onAdd={i => setServiceItems([...serviceItems(), i])}
-+                      onRemove={i =>
-+                        setServiceItems(serviceItems().filter(x => x !== i))
-+                      }
-+                    />
-+                  </Show>
++                      like Diagnosis, no typing. Asked on every visit. */}
++                  <ChipPicker
++                    pick="services"
++                    label="Service type"
++                    chosen={services()}
++                    groups={[{ items: SERVICE_TYPES }]}
++                    open={servicesOpen()}
++                    setOpen={setServicesOpen}
++                    locked={locked()}
++                    onAdd={sv =>
++                      setServices([...services(), sv as ServiceType])
++                    }
++                    onRemove={sv => removeService(sv as ServiceType)}
++                  />
++                  <ChipPicker
++                    pick="items"
++                    label="Type of service"
++                    chosen={serviceItems()}
++                    groups={services().map(sv => ({
++                      head: sv,
++                      items: [...SERVICE_ITEMS[sv]],
++                    }))}
++                    open={itemsOpen()}
++                    setOpen={setItemsOpen}
++                    locked={locked()}
++                    disabledText={
++                      services().length
++                        ? undefined
++                        : 'Choose a service type first'
++                    }
++                    onAdd={i => setServiceItems([...serviceItems(), i])}
++                    onRemove={i =>
++                      setServiceItems(serviceItems().filter(x => x !== i))
++                    }
++                  />
 +
 +                  {/* Diagnosis */}
 +                  <div
@@ -4188,7 +4634,9 @@ index 0000000..c04b952
 +                  <span>{locked() ? 'Dispensed' : 'To dispense'}</span>
 +                  {cart().length ? ` (${cart().length})` : ''}
 +                </b>
-+                <Show when={locked() && editPlacement() === 'bar'}>
++                <Show
++                  when={locked() && editPlacement() === 'bar' && !monthLocked()}
++                >
 +                  {/* A span, not a button: it sits inside the bar's button. */}
 +                  <span
 +                    role="button"
@@ -4203,9 +4651,7 @@ index 0000000..c04b952
 +                    Edit
 +                  </span>
 +                </Show>
-+                <span class={styles.cartBarTotal}>
-+                  {formatMoney(total())}
-+                </span>
++                <span class={styles.cartBarTotal}>{formatMoney(total())}</span>
 +                <span
 +                  class={styles.cartArrow}
 +                  aria-label={cartOpen() ? 'Hide list' : 'Show list'}
@@ -4305,13 +4751,15 @@ index 0000000..c04b952
 +                        Log
 +                      </Button>
 +                    </Show>
-+                    <Button
-+                      class={styles.dispense}
-+                      icon={<EditIcon />}
-+                      onClick={() => setLocked(false)}
-+                    >
-+                      Edit
-+                    </Button>
++                    <Show when={!monthLocked()}>
++                      <Button
++                        class={styles.dispense}
++                        icon={<EditIcon />}
++                        onClick={() => setLocked(false)}
++                      >
++                        Edit
++                      </Button>
++                    </Show>
 +                  </div>
 +                </Show>
 +                <div class={styles.cartActions} hidden={locked()}>
@@ -4371,10 +4819,12 @@ index 0000000..c04b952
 +              <Show when={r().patient}>
 +                {p => (
 +                  <dl class={styles.receiptPatient}>
-+                    <div>
-+                      <dt>Patient code</dt>
-+                      <dd class={styles.mono}>{p().code || '—'}</dd>
-+                    </div>
++                    <Show when={patientCodeShown()}>
++                      <div>
++                        <dt>Patient code</dt>
++                        <dd class={styles.mono}>{p().code || '—'}</dd>
++                      </div>
++                    </Show>
 +                    <div>
 +                      <dt>Age</dt>
 +                      <dd>
@@ -4712,10 +5162,10 @@ index 0000000..c04b952
 +};
 diff --git a/frontend/src/prototypes/hc-dispensing/counter.module.css b/frontend/src/prototypes/hc-dispensing/counter.module.css
 new file mode 100644
-index 0000000..8d7fdb2
+index 0000000..723ae93
 --- /dev/null
 +++ b/frontend/src/prototypes/hc-dispensing/counter.module.css
-@@ -0,0 +1,1712 @@
+@@ -0,0 +1,1752 @@
 +/* The counter screen (CounterScreen.tsx): the sandbox flow in the app's theme. */
 +
 +.canvas {
@@ -6427,6 +6877,46 @@ index 0000000..8d7fdb2
 +  min-block-size: 3rem;
 +  padding-inline: var(--space-4);
 +  border-color: var(--error-main);
++}
++
++/* louisatest (2026-12-20) — MONTH-END LOCK. A record past the 6th of the
++   next month: a banner says when it locked, and everything else is greyed
++   out and can't be changed. */
++.visit[data-month-locked] {
++  grid-template-rows: auto auto minmax(0, 1fr);
++}
++
++.monthLock {
++  grid-column: 1 / -1;
++  display: flex;
++  align-items: center;
++  flex-wrap: wrap;
++  gap: var(--space-2);
++  padding: var(--space-3) var(--space-5);
++  background: var(--gray-light, #eceef2);
++  border-block-end: 1px solid var(--color-divider);
++  color: var(--text-body);
++}
++
++.monthLock svg {
++  inline-size: 1.25rem;
++  block-size: 1.25rem;
++  color: var(--text-secondary);
++}
++
++.monthLock span {
++  color: var(--text-secondary);
++}
++
++.visit[data-month-locked] > :not(.monthLock) {
++  filter: grayscale(1);
++  opacity: 0.6;
++}
++
++@media (width <= 60rem) {
++  .visit[data-month-locked] {
++    grid-template-rows: auto auto minmax(0, 1fr) auto;
++  }
 +}
 diff --git a/frontend/src/prototypes/lao/laoFont.css b/frontend/src/prototypes/lao/laoFont.css
 new file mode 100644
